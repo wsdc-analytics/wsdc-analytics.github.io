@@ -147,6 +147,40 @@ assert.ok(spark.marks.length >= 2, "min and max marks");
 assert.strictEqual(spark.marks.filter(function (m) { return m.kind === "max"; })[0].year, 2020);
 assert.strictEqual(spark.marks.filter(function (m) { return m.kind === "min"; })[0].year, 2023);
 
+// Tip strips stay aligned across a missing year (Germany-style gap).
+var tipSeries = EG.seriesByYear(
+  [
+    { event_id: 1, year: 2020, competitors: 100, continent: "Europe", country: "Germany" },
+    { event_id: 1, year: 2022, competitors: 80, continent: "Europe", country: "Germany" },
+    { event_id: 1, year: 2023, competitors: 90, continent: "Europe", country: "Germany" }
+  ],
+  { country: "Germany" },
+  { from: 2020, to: 2023 },
+  "2026-11"
+);
+var tipModel = EG.lineChartModel([{
+  key: "de",
+  label: "Germany",
+  color: "#000",
+  points: tipSeries,
+  avg: null
+}], { metric: "entries", years: [2020, 2021, 2022, 2023] });
+assert.strictEqual(tipModel.lines[0].points.length, 4, "index-aligned points");
+assert.strictEqual(tipModel.lines[0].points[1], null, "gap year null slot");
+assert.strictEqual(tipModel.lines[0].byYear["2022"].v, 80);
+assert.strictEqual(tipModel.lines[0].points[2].v, 80);
+
+var debutBd = EG.breakdown(
+  [{ event_id: 9, name: "Debut", year: 2026, competitors: 50, continent: "Europe", country: "Germany" }],
+  { country: "Germany" },
+  "event",
+  { from: 2024, to: 2026 },
+  "2026-11",
+  5
+);
+assert.ok(debutBd.rows[0].averages.nYears >= 1, "debut partial year still has averages");
+assert.ok(debutBd.rows[0].averages.entries > 0);
+
 console.log("eg_dynamics smoke OK", {
   worldYears: world.length,
   continents: bd.rows.length,

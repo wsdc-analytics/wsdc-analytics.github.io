@@ -368,8 +368,9 @@
         year: y,
         x: model.xAt(i),
         rows: model.lines.map(function (line) {
-          var pt = (line.points && line.points[i]) ||
-            (line.byYear && line.byYear[String(y)]);
+          // Prefer byYear (stable across gaps); points[i] is index-aligned null-safe.
+          var pt = (line.byYear && line.byYear[String(y)]) ||
+            (line.points && line.points[i]);
           return {
             key: line.key,
             label: line.label,
@@ -454,10 +455,10 @@
         '" aria-hidden="true"></i>'
       : "";
     var totalAv = EG.periodAverages(bd.total || []);
+    // Include open/partial year so current-season editions show on the spark.
     var totalSparkPts = (bd.total || []).map(function (p) {
-      return (p.partial || p.missing) ? null
-        : { year: p.year, v: p[trendMetric] };
-    }).filter(Boolean);
+      return p.missing ? null : { year: p.year, v: p[trendMetric] };
+    }).filter(function (p) { return p && p.v != null && isFinite(p.v); });
     var totalRow =
       '<tr class="' + (totalChecked ? "is-compare" : "") +
       '" data-dyn-total-row="1">' +
@@ -474,9 +475,8 @@
 
     var body = rows.map(function (r) {
       var sparkPts = (r.series || []).map(function (p) {
-        return (p.partial || p.missing) ? null
-          : { year: p.year, v: p[trendMetric] };
-      }).filter(Boolean);
+        return p.missing ? null : { year: p.year, v: p[trendMetric] };
+      }).filter(function (p) { return p && p.v != null && isFinite(p.v); });
       var checked = keys.indexOf(String(r.key)) !== -1;
       var color = compareColor(EG, keys, r.key);
       var a = r.averages || {};

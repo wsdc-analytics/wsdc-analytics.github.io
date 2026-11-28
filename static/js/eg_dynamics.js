@@ -287,16 +287,23 @@
       var series = seriesByYear(g.editions, null, range, dataThrough);
       var sumEntries = 0;
       series.forEach(function (p) {
-        if (p.missing || p.partial || p.entries == null) return;
+        // Include partial years in ranking weight so current-year debuts appear.
+        if (p.missing || p.entries == null) return;
         sumEntries += p.entries;
       });
+      // Prefer full-year averages; if an event only has the open (partial) year,
+      // fall back so the table is not empty "—" for debuts.
+      var averages = periodAverages(series, { fullYearsOnly: true });
+      if (!averages.nYears) {
+        averages = periodAverages(series, { fullYearsOnly: false });
+      }
       return {
         key: g.key,
         label: g.label,
         sample: g.sample,
         series: series,
         sumEntries: sumEntries,
-        averages: periodAverages(series, { fullYearsOnly: true })
+        averages: averages
       };
     });
     rows.sort(function (a, b) {
@@ -697,6 +704,9 @@
       var segs = [];
       var cur = [];
       var byYear = {};
+      // Index-aligned with input years (null slots keep tip/hit strips in sync
+      // across gap years — do not collapse via Object.keys(byYear)).
+      var points = [];
       pts.forEach(function (p, i) {
         var v = p[metric];
         // Missing / no editions that year → break the polyline (no zero pin).
@@ -705,6 +715,7 @@
             segs.push(cur);
             cur = [];
           }
+          points.push(null);
           return;
         }
         var pt = {
@@ -716,6 +727,7 @@
           meta: p
         };
         byYear[String(p.year)] = pt;
+        points.push(pt);
         cur.push(pt);
       });
       if (cur.length) segs.push(cur);
@@ -727,7 +739,7 @@
         avgY: s.avg != null && isFinite(s.avg) ? yAt(s.avg) : null,
         segs: segs,
         byYear: byYear,
-        points: Object.keys(byYear).map(function (k) { return byYear[k]; })
+        points: points
       };
     });
     return {
