@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-02",
-  "generated_at": "2026-12-02T05:17:15Z",
+  "as_of": "2026-12-04",
+  "generated_at": "2026-12-04T06:32:55Z",
   "data_through": "2026-11",
   "year_floor": 2018,
   "thresholds": {
@@ -18,7 +18,7 @@
     2025,
     2026
   ],
-  "n_editions": 1052,
+  "n_editions": 1054,
   "methodology": {
     "metric": "Competitors = sum of Leader+Follower headcounts over skill levels Newcomer, Novice, Intermediate, Advanced, All-Star, Champion. Exact from competitions dump when ≥2 skill divisions have both counts; otherwise Chart-5 tier midpoint estimate (~); else unique scored dancers.",
     "comparison": "Each edition vs the event's previous scored edition. One calendar year skipped → compare and mark after_1yr_break. Two or more years skipped → restarted (no %). No previous → new.",
@@ -35318,6 +35318,34 @@
       "edition": 9
     },
     {
+      "event_id": 87,
+      "name": "CASH Bash",
+      "year": 2026,
+      "month": 11,
+      "start": "2026-11-26",
+      "continent": "America",
+      "country": "United States",
+      "state": "Ohio",
+      "city": "Cleveland",
+      "lat": 41.49932,
+      "lon": -81.6943605,
+      "competitors": 134,
+      "approx": 1,
+      "source": "estimated",
+      "prev": {
+        "year": 2025,
+        "month": 11,
+        "competitors": 135,
+        "approx": 0,
+        "source": "exact"
+      },
+      "delta": -1,
+      "pct": -0.007407,
+      "status": "stable",
+      "gap_flag": null,
+      "edition": 22
+    },
+    {
       "event_id": 181,
       "name": "DC Swing eXperience (DCSX)",
       "year": 2026,
@@ -35673,6 +35701,34 @@
       "venue_start": "2026-11-05"
     },
     {
+      "event_id": 68,
+      "name": "The Open Swing Dance Championships",
+      "year": 2026,
+      "month": 11,
+      "start": "2026-11-25",
+      "continent": "America",
+      "country": "United States",
+      "state": "California",
+      "city": "Los Angeles",
+      "lat": 34.0549076,
+      "lon": -118.242643,
+      "competitors": 535,
+      "approx": 1,
+      "source": "estimated",
+      "prev": {
+        "year": 2025,
+        "month": 11,
+        "competitors": 504,
+        "approx": 0,
+        "source": "exact"
+      },
+      "delta": 31,
+      "pct": 0.061508,
+      "status": "stable",
+      "gap_flag": null,
+      "edition": 3
+    },
+    {
       "event_id": 236,
       "name": "Warsaw Halloween Swing",
       "year": 2026,
@@ -35770,7 +35826,7 @@
   ],
   "edition_enrichment": {
     "source": "event_editions.csv",
-    "enriched_at": "2026-12-02T05:17:18Z",
+    "enriched_at": "2026-12-04T06:32:59Z",
     "series_splits": [
       {
         "event_id": 264,
@@ -35799,11 +35855,11 @@
       }
     ],
     "stats": {
-      "editions": 1052,
-      "with_history": 1052,
+      "editions": 1054,
+      "with_history": 1054,
       "missing_history": 0,
       "edition_gt_1_at_floor": 134,
-      "split_buckets_used": 31,
+      "split_buckets_used": 32,
       "cross_brand_prev_cleared": 5,
       "prev_restored": 0,
       "new_debut": 87,
@@ -35815,19 +35871,19 @@
   },
   "venue_enrichment_prior": {
     "source": "carry_forward:.prior_event_growth.json",
-    "enriched_at": "2026-11-24T19:20:52Z"
+    "enriched_at": "2026-12-02T05:17:18Z"
   },
   "venue_enrichment": {
     "source": "carry_forward:.prior_event_growth.json",
-    "enriched_at": "2026-12-02T05:17:18Z",
+    "enriched_at": "2026-12-04T06:33:00Z",
     "max_drift_km": 200.0,
     "max_date_drift_days": 45,
     "stats": {
-      "editions": 1052,
+      "editions": 1054,
       "prior_venue": 1011,
       "carried": 1011,
       "skipped_already_venue": 0,
-      "missing_prior": 41
+      "missing_prior": 43
     }
   }
 }
