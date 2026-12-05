@@ -53,6 +53,47 @@
     return map[t] || "#94a3b8";
   }
 
+  function segPts(seg) {
+    // lineChartModel returns { pts, partial }; tolerate legacy bare arrays.
+    return Array.isArray(seg) ? seg : (seg && seg.pts) || [];
+  }
+
+  function segPartial(seg) {
+    return !!(seg && !Array.isArray(seg) && seg.partial);
+  }
+
+  function yearTickLabel(y) {
+    var s = String(y);
+    // Edition charts use "18/09"-style labels — leave them alone.
+    if (s.indexOf("/") !== -1) return s;
+    var n = Number(y);
+    if (!isFinite(n)) return s;
+    // Partial calendar year is tagged on the model via partial last points;
+    // the tick itself gets a short "YTD" suffix when the year matches.
+    return s;
+  }
+
+  function pickYearTicks(years) {
+    var n = (years || []).length;
+    if (n <= 4) {
+      return years.map(function (y, i) { return i; });
+    }
+    // First, ~middle, last — avoid 2025/2026 collision on dense ranges.
+    var mid = Math.floor((n - 1) / 2);
+    var idxs = [0, mid, n - 1];
+    if (n >= 7) {
+      var q = Math.floor((n - 1) / 3);
+      idxs = [0, q, Math.min(n - 1, q * 2), n - 1];
+    }
+    // Deduplicate while preserving order.
+    var seen = {};
+    return idxs.filter(function (i) {
+      if (seen[i]) return false;
+      seen[i] = true;
+      return true;
+    });
+  }
+
   function renderLineSvg(model, highlightKey, opts) {
     opts = opts || {};
     var tierDots = !!opts.tierDots;
@@ -61,31 +102,51 @@
       '<svg class="dyn-chart-svg" viewBox="0 0 ' + model.width + " " +
       model.height + '" role="img" aria-hidden="true">'
     );
+    // Zero baseline.
+    parts.push(
+      '<line x1="' + model.padL + '" x2="' + (model.width - model.padR) +
+      '" y1="' + model.yAt(0).toFixed(1) + '" y2="' + model.yAt(0).toFixed(1) +
+      '" stroke="#e2e8f0" stroke-width="1"/>'
+    );
     // Hover guide (updated from JS).
     parts.push(
       '<line class="dyn-year-guide" x1="0" x2="0" y1="' + model.padT +
       '" y2="' + (model.height - model.padB) +
       '" stroke="#94a3b8" stroke-width="1" opacity="0" />'
     );
-    // Solid colored lines only. Gaps where a year has no editions.
+    // Solid lines; open/partial year drawn dashed with a hollow end mark.
     model.lines.forEach(function (line) {
       var dim = !!(highlightKey && String(line.key) !== String(highlightKey));
       var op = dim ? 0.14 : 1;
       var sw = dim ? 1.2 : (highlightKey ? 2.35 : 1.8);
-      line.segs.forEach(function (seg) {
-        if (seg.length >= 2) {
+      (line.segs || []).forEach(function (seg) {
+        var pts = segPts(seg);
+        var partial = segPartial(seg);
+        if (pts.length >= 2) {
           parts.push(
-            '<path data-line="' + esc(line.key) + '" d="' + pathD(seg) +
+            '<path data-line="' + esc(line.key) + '" d="' + pathD(pts) +
             '" fill="none" stroke="' + esc(line.color) +
             '" stroke-width="' + sw + '" opacity="' + op +
-            '" stroke-linecap="round" stroke-linejoin="round"/>'
+            '" stroke-linecap="round" stroke-linejoin="round"' +
+            (partial ? ' stroke-dasharray="4 3"' : "") + "/>"
           );
-        } else if (seg.length === 1) {
-          // Single active year — small mark so the series is still visible.
+        } else if (pts.length === 1) {
           parts.push(
             '<circle data-line="' + esc(line.key) + '" cx="' +
-            seg[0].x.toFixed(1) + '" cy="' + seg[0].y.toFixed(1) +
-            '" r="2.5" fill="' + esc(line.color) + '" opacity="' + op + '"/>'
+            pts[0].x.toFixed(1) + '" cy="' + pts[0].y.toFixed(1) +
+            '" r="2.5" fill="' + (partial ? "#fff" : esc(line.color)) +
+            '" stroke="' + esc(line.color) + '" stroke-width="1.4" opacity="' +
+            op + '"/>'
+          );
+        }
+        // Hollow mark on the last point of a partial segment.
+        if (partial && pts.length) {
+          var last = pts[pts.length - 1];
+          parts.push(
+            '<circle data-line="' + esc(line.key) + '" cx="' +
+            last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) +
+            '" r="3" fill="#fff" stroke="' + esc(line.color) +
+            '" stroke-width="1.5" opacity="' + op + '"/>'
           );
         }
       });
@@ -119,12 +180,26 @@
         '" fill="transparent"/>'
       );
     });
-    model.years.forEach(function (y, i) {
+    // Sparse x ticks; mark partial calendar year as YTD.
+    var tickIdx = pickYearTicks(model.years);
+    var lastYear = model.years.length ? model.years[model.years.length - 1] : null;
+    var lastIsPartial = false;
+    model.lines.forEach(function (line) {
+      var pt = lastYear != null && line.byYear && line.byYear[String(lastYear)];
+      if (pt && pt.partial) lastIsPartial = true;
+    });
+    tickIdx.forEach(function (i) {
+      var y = model.years[i];
       var x = model.xAt(i);
+      var label = yearTickLabel(y);
+      if (lastIsPartial && i === model.years.length - 1 && String(label).indexOf("/") === -1) {
+        label = String(y) + " YTD";
+      }
+      var anchor = i === 0 ? "start" : (i === model.years.length - 1 ? "end" : "middle");
       parts.push(
         '<text x="' + x.toFixed(1) + '" y="' + (model.height - 6) +
-        '" text-anchor="middle" font-size="9" fill="#94a3b8">' +
-        esc(String(y)) + "</text>"
+        '" text-anchor="' + anchor + '" font-size="9" fill="#94a3b8">' +
+        esc(String(label)) + "</text>"
       );
     });
     parts.push(
@@ -133,7 +208,7 @@
     );
     parts.push(
       '<text x="4" y="' + (model.height - model.padB) +
-      '" font-size="9" fill="#94a3b8">' + esc(fmtN(Math.max(0, model.min))) + "</text>"
+      '" font-size="9" fill="#94a3b8">' + esc(fmtN(0)) + "</text>"
     );
     parts.push("</svg>");
     return parts.join("");

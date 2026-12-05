@@ -169,7 +169,9 @@
 
   function periodAverages(series, opts) {
     opts = opts || {};
-    var fullYearsOnly = opts.fullYearsOnly !== false;
+    // Default includes the open/partial year (YTD as published). Pass
+    // { fullYearsOnly: true } when a caller needs closed years only.
+    var fullYearsOnly = opts.fullYearsOnly === true;
     var rows = (series || []).filter(function (r) {
       if (!r) return false;
       if (fullYearsOnly && r.partial) return false;
@@ -287,7 +289,8 @@
       var series = seriesByYear(g.editions, null, range, dataThrough);
       var sumEntries = 0;
       series.forEach(function (p) {
-        if (p.missing || p.partial || p.entries == null) return;
+        // Include partial years so current-year debuts appear in ranking.
+        if (p.missing || p.entries == null) return;
         sumEntries += p.entries;
       });
       return {
@@ -296,7 +299,7 @@
         sample: g.sample,
         series: series,
         sumEntries: sumEntries,
-        averages: periodAverages(series, { fullYearsOnly: true })
+        averages: periodAverages(series)
       };
     });
     rows.sort(function (a, b) {
@@ -319,7 +322,7 @@
         label: "Other",
         series: otherSeries,
         sumEntries: rest.reduce(function (s, r) { return s + r.sumEntries; }, 0),
-        averages: periodAverages(otherSeries, { fullYearsOnly: true }),
+        averages: periodAverages(otherSeries),
         n: rest.length
       };
     }
@@ -609,14 +612,11 @@
       });
       if (s.avg != null && isFinite(s.avg)) allVals.push(s.avg);
     });
-    var min = allVals.length ? Math.min.apply(null, allVals) : 0;
+    // Always anchor at zero so small swings are not drawn as crashes.
+    var min = 0;
     var max = allVals.length ? Math.max.apply(null, allVals) : 1;
-    if (min === max) {
-      min = Math.max(0, min - 1);
-      max = max + 1;
-    }
-    var yPad = (max - min) * 0.08;
-    min -= yPad;
+    if (max <= 0) max = 1;
+    var yPad = max * 0.08;
     max += yPad;
     var plotW = w - padL - padR;
     var plotH = h - padT - padB;
@@ -648,19 +648,42 @@
           v: v,
           year: p.year,
           i: i,
+          partial: !!p.partial,
           meta: p
         };
         byYear[String(p.year)] = pt;
         cur.push(pt);
       });
       if (cur.length) segs.push(cur);
+      // Split each continuous seg into full + partial tail so the renderer
+      // can dash the open year without inventing geometry.
+      var drawnSegs = [];
+      segs.forEach(function (seg) {
+        if (seg.length === 1) {
+          drawnSegs.push({ pts: seg, partial: !!seg[0].partial });
+          return;
+        }
+        var cut = -1;
+        for (var si = 0; si < seg.length; si++) {
+          if (seg[si].partial) {
+            cut = si;
+            break;
+          }
+        }
+        if (cut <= 0) {
+          drawnSegs.push({ pts: seg, partial: cut === 0 });
+          return;
+        }
+        drawnSegs.push({ pts: seg.slice(0, cut), partial: false });
+        drawnSegs.push({ pts: seg.slice(cut - 1), partial: true });
+      });
       return {
         key: s.key,
         label: s.label,
         color: s.color,
         avg: s.avg,
         avgY: s.avg != null && isFinite(s.avg) ? yAt(s.avg) : null,
-        segs: segs,
+        segs: drawnSegs,
         byYear: byYear,
         points: Object.keys(byYear).map(function (k) { return byYear[k]; })
       };
