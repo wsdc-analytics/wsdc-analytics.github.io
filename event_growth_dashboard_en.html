@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="static/css/ui-primitives.css">
   <link rel="stylesheet" href="static/css/site-chrome.css?v=20261106d">
   <link rel="stylesheet" href="static/css/dashboard-shell.css">
-  <link rel="stylesheet" href="static/css/eg-dynamics.css?v=20261205d">
+  <link rel="stylesheet" href="static/css/eg-dynamics.css?v=20261205e">
   <link rel="stylesheet" href="static/vendor/maplibre/maplibre-gl.css">
   <script src="static/js/analytics.js" defer></script>
   <meta property="og:type" content="website">
@@ -1207,7 +1207,7 @@
           <button type="button" class="wsdc-info-btn" id="methodInfoBtn" aria-label="Methodology" aria-expanded="false" aria-controls="methodIsland" title="Methodology">
             <span aria-hidden="true">i</span>
           </button>
-          <button type="button" class="dyn-btn" id="dynOpenBtn" aria-pressed="false" aria-controls="dynLayer" title="Multi-year dynamics">Dynamics</button>
+          <button type="button" class="dyn-btn" id="dynOpenBtn" hidden aria-pressed="false" aria-controls="dynLayer" title="Multi-year dynamics">Dynamics</button>
           <span class="page-head__updated" id="updatedStamp">—</span>
         </div>
         <p class="subtitle">Are WSDC events growing or shrinking — and where? This tool compares entries at every event with its previous edition and rolls them up by continent, country, state and city. For the current year it compares year-to-date (closed months in full; the open month matched to published events only); finished years compare full years. Click the map or the list to drill down, and use the <em>Event trend</em> pills to focus on growing, declining, stable or new events.</p>
@@ -1437,8 +1437,8 @@
   <script src="static/js/wsdc-select.js"></script>
   <script src="static/js/eg_venue_helpers.js?v=20261031-eg"></script>
   <script src="static/js/wsdc_city_venue.js?v=20261114b"></script>
-  <script src="static/js/eg_dynamics.js?v=20261205d"></script>
-  <script src="static/js/eg_dynamics_panel.js?v=20261205d"></script>
+  <script src="static/js/eg_dynamics.js?v=20261205e"></script>
+  <script src="static/js/eg_dynamics_panel.js?v=20261205e"></script>
   <script>
 (function () {
   "use strict";
@@ -1541,11 +1541,21 @@
     dynDriverView: "years",
     dynSort: "change",
     dynSortDir: -1,
+    dynSparkMetric: "entries",
     dynEventId: null,
     dynEditionKey: null,
     dynRole: "Leader",
     tiersData: null
   };
+
+  /** Dynamics is local-only until explicitly published. Use ?dyn=1 to force. */
+  function dynamicsLocallyEnabled() {
+    var q = new URLSearchParams(location.search);
+    if (q.get("dyn") === "1") return true;
+    if (q.get("dyn") === "0") return false;
+    var h = location.hostname || "";
+    return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "";
+  }
 
   var EMPTY_FC = { type: "FeatureCollection", features: [] };
   var MAP_POLY_SRC = "eg-poly";
@@ -1890,7 +1900,7 @@
     if (state.city && state.level !== "country" && state.level !== "state") {
       state.city = null;
     }
-    state.dynOpen = q.get("mode") === "dynamics";
+    state.dynOpen = dynamicsLocallyEnabled() && q.get("mode") === "dynamics";
     if (q.get("from")) state.dynFrom = Number(q.get("from"));
     if (q.get("to")) state.dynTo = Number(q.get("to"));
     if (q.get("grain")) state.dynGrain = q.get("grain");
@@ -1904,6 +1914,7 @@
     state.dynDriverView = q.get("dview") === "period" ? "period" : "years";
     if (q.get("dsort")) state.dynSort = q.get("dsort");
     if (q.get("dsortdir")) state.dynSortDir = Number(q.get("dsortdir")) < 0 ? -1 : 1;
+    if (q.get("dspark")) state.dynSparkMetric = q.get("dspark");
   }
 
   // Fill / correct parents from data (orphan country, mismatched continent).
@@ -1970,6 +1981,9 @@
         q.set("dview", state.dynDriverView);
       }
       if (state.dynSort && state.dynSort !== "change") q.set("dsort", state.dynSort);
+      if (state.dynSparkMetric && state.dynSparkMetric !== "entries") {
+        q.set("dspark", state.dynSparkMetric);
+      }
       if (state.dynSortDir != null && Number(state.dynSortDir) > 0) {
         q.set("dsortdir", "1");
       }
@@ -6005,14 +6019,22 @@
     });
     document.getElementById("methodIslandClose").addEventListener("click", closeMethod);
     document.getElementById("methodLayerBackdrop").addEventListener("click", closeMethod);
-    document.getElementById("dynOpenBtn").addEventListener("click", function () {
-      if (state.dynOpen) EGDynamicsPanel.close(dynHost());
-      else {
-        closeMethod();
-        closeTipPops();
-        EGDynamicsPanel.open(dynHost());
-      }
-    });
+    var dynBtn = document.getElementById("dynOpenBtn");
+    if (dynBtn && dynamicsLocallyEnabled()) {
+      dynBtn.hidden = false;
+      dynBtn.addEventListener("click", function () {
+        if (state.dynOpen) EGDynamicsPanel.close(dynHost());
+        else {
+          closeMethod();
+          closeTipPops();
+          EGDynamicsPanel.open(dynHost());
+        }
+      });
+    } else if (dynBtn) {
+      dynBtn.hidden = true;
+      dynBtn.setAttribute("aria-hidden", "true");
+      state.dynOpen = false;
+    }
     document.getElementById("dynCloseBtn").addEventListener("click", function () {
       EGDynamicsPanel.close(dynHost());
     });

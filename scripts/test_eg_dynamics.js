@@ -237,3 +237,56 @@ assert.ok(
   "Easter Swing 2019 date_shift"
 );
 console.log("eg_dynamics event flags OK");
+
+// Selection helpers: focus + up to 4 compares
+var sel = EG.normalizeCompareSelection("A", ["A", "B", "C", "D", "E", "F"], 4);
+assert.strictEqual(sel.focus, "A");
+assert.deepStrictEqual(sel.compare, ["B", "C", "D", "E"]);
+assert.deepStrictEqual(sel.selected, ["A", "B", "C", "D", "E"]);
+assert.strictEqual(sel.selected.length, 5, "focus + 4 compares");
+
+// Yearly summary uses largest |driver|, not only New
+var fakeYearly = [
+  { year: 2020, partial: false, net: -100, parts: { ex: -20, nw: 0, rt: 0, gn: -80 } },
+  { year: 2025, partial: false, net: 50, parts: { ex: 10, nw: 40, rt: 0, gn: 0 } }
+];
+var peak = EG.yearlyLargestDriver(fakeYearly);
+assert.strictEqual(peak.year, 2020);
+assert.strictEqual(peak.key, "gn");
+assert.strictEqual(peak.value, -80);
+
+// isNew = missing from range start year
+var newSeries = [
+  { year: 2018, entries: null, missing: true },
+  { year: 2019, entries: null, missing: true },
+  { year: 2024, entries: 100, missing: false },
+  { year: 2025, entries: 120, missing: false }
+];
+assert.strictEqual(EG.periodChange(newSeries).isNew, true, "mid-period debut is New");
+var oldSeries = [
+  { year: 2018, entries: 50, missing: false },
+  { year: 2025, entries: 80, missing: false }
+];
+assert.strictEqual(EG.periodChange(oldSeries).isNew, false, "present in start year not New");
+
+// Open-year pause label for Events in period
+var munichEvents = EG.eventsInPeriod(
+  editions,
+  { country: "Germany", city: "Munich" },
+  { from: 2018, to: 2026 },
+  through
+);
+var municorn = munichEvents.find(function (e) {
+  return String(e.name).indexOf("Municorn") >= 0;
+});
+assert.ok(municorn, "Municorn in Munich events");
+assert.strictEqual(municorn.status, "paused", "open year → paused not ended");
+
+var worldParts = EG.driverBreakdown(editions, {}, { from: 2018, to: 2026 }, through);
+assert.strictEqual(
+  worldParts.period.parts.ex + worldParts.period.parts.nw +
+    worldParts.period.parts.rt + worldParts.period.parts.gn,
+  worldParts.period.net,
+  "World period drivers sum to net"
+);
+console.log("eg_dynamics review fixes OK");

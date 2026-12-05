@@ -905,6 +905,11 @@
     var end = rows[rows.length - 1];
     var abs = end.entries - start.entries;
     var pct = start.entries ? abs / start.entries : null;
+    // New = no entries in the first calendar year of the requested series range.
+    var rangeStartYear = series && series[0] ? series[0].year : null;
+    var presentInStartYear = rows.some(function (p) {
+      return p.year === rangeStartYear;
+    });
     return {
       startYear: start.year,
       endYear: end.year,
@@ -912,7 +917,7 @@
       end: end.entries,
       abs: abs,
       pct: pct,
-      isNew: rows.length === 1 || start.year !== (series[0] && series[0].year)
+      isNew: !presentInStartYear
     };
   }
 
@@ -926,11 +931,13 @@
   }
 
   /**
-   * Active / New / Ended event list for the "Events in period" card.
+   * Active / New / Ended (or paused) event list for the "Events in period" card.
+   * Open/partial end years use status "paused" instead of "ended".
    */
-  function eventsInPeriod(editions, geoFilter, range) {
+  function eventsInPeriod(editions, geoFilter, range, dataThrough) {
     var from = range && range.from != null ? Number(range.from) : null;
     var to = range && range.to != null ? Number(range.to) : null;
+    var endPartial = to != null && isPartialYear(to, dataThrough);
     var byId = {};
     (editions || []).forEach(function (e) {
       if (geoFilter && !matchesGeo(e, geoFilter)) return;
@@ -959,22 +966,72 @@
     return Object.keys(byId).map(function (id) {
       var o = byId[id];
       var status;
-      if (endYear != null && o.lastYear < endYear) status = "ended";
-      else if (o.debutYear != null && from != null && o.debutYear > from) status = "new";
-      else if (o.debutYear != null && from == null) status = "new";
-      else status = "active";
+      if (endYear != null && o.lastYear < endYear) {
+        status = endPartial ? "paused" : "ended";
+      } else if (o.debutYear != null && from != null && o.debutYear > from) {
+        status = "new";
+      } else if (o.debutYear != null && from == null) {
+        status = "new";
+      } else {
+        status = "active";
+      }
       return {
         key: o.key,
         name: o.name,
         status: status,
         firstYear: o.firstYear,
         lastYear: o.lastYear,
-        year: status === "new" ? o.debutYear : (status === "ended" ? o.lastYear : null),
+        year: status === "new"
+          ? o.debutYear
+          : (status === "ended" || status === "paused" ? o.lastYear : null),
         sample: o.sample
       };
     }).sort(function (a, b) {
       return String(a.name).localeCompare(String(b.name));
     });
+  }
+
+  /**
+   * Largest |bucket| across yearly driver rows (for Year-by-year summary).
+   */
+  function yearlyLargestDriver(yearly) {
+    var peak = null;
+    (yearly || []).forEach(function (y) {
+      var parts = y.parts || {};
+      ["ex", "nw", "rt", "gn"].forEach(function (k) {
+        var v = parts[k] || 0;
+        if (!v) return;
+        if (!peak || Math.abs(v) > Math.abs(peak.value)) {
+          peak = {
+            year: y.year,
+            partial: !!y.partial,
+            key: k,
+            value: v,
+            net: y.net
+          };
+        }
+      });
+    });
+    return peak;
+  }
+
+  /**
+   * Build compare key list: focus is separate; cmp holds up to maxKeys others.
+   */
+  function normalizeCompareSelection(focusKey, compareKeys, maxKeys) {
+    var max = maxKeys != null ? Number(maxKeys) : 4;
+    var focus = focusKey != null && focusKey !== "" ? String(focusKey) : null;
+    var cmp = [];
+    (compareKeys || []).forEach(function (k) {
+      var key = String(k);
+      if (!key || (focus && key === focus)) return;
+      if (cmp.indexOf(key) >= 0) return;
+      if (cmp.length < max) cmp.push(key);
+    });
+    var selected = [];
+    if (focus) selected.push(focus);
+    cmp.forEach(function (k) { selected.push(k); });
+    return { focus: focus, compare: cmp, selected: selected };
   }
 
   /**
@@ -1051,6 +1108,8 @@
     periodChange: periodChange,
     eventsRelevant: eventsRelevant,
     eventsInPeriod: eventsInPeriod,
+    yearlyLargestDriver: yearlyLargestDriver,
+    normalizeCompareSelection: normalizeCompareSelection,
     driverBreakdown: driverBreakdown,
     grainKey: grainKey,
     grainLabel: grainLabel,

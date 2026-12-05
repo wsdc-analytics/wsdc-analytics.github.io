@@ -329,7 +329,7 @@
 
 .dyn-table-wrap {
   overflow: auto;
-  max-height: 280px;
+  max-height: min(42vh, 360px);
 }
 .dyn-table {
   width: 100%;
@@ -650,4 +650,4 @@
 .dyn-table tbody tr.is-total td { font-weight: 600; }
 .dyn-table tbody tr { cursor: default; }
 .dyn-compare-hint { margin: 8px 0 0; }
-.dyn-table-wrap { max-height: min(42vh, 360px); }
+.dyn-table-head__spark { margin-left: auto; }

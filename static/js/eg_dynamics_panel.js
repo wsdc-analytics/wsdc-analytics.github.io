@@ -402,18 +402,20 @@
   }
 
   function compareKeysOf(host) {
+    var EG = root.EGDynamics;
     if (!Array.isArray(host.state.dynCompareKeys)) host.state.dynCompareKeys = [];
-    return host.state.dynCompareKeys.map(String);
+    var norm = EG.normalizeCompareSelection(
+      focusKeyOf(host), host.state.dynCompareKeys, COMPARE_MAX
+    );
+    host.state.dynCompareKeys = norm.compare;
+    return norm.compare;
   }
 
   function selectedKeys(host) {
-    var focus = focusKeyOf(host);
-    var keys = [];
-    if (focus) keys.push(focus);
-    compareKeysOf(host).forEach(function (k) {
-      if (keys.indexOf(k) === -1) keys.push(k);
-    });
-    return keys.slice(0, COMPARE_MAX);
+    var EG = root.EGDynamics;
+    return EG.normalizeCompareSelection(
+      focusKeyOf(host), compareKeysOf(host), COMPARE_MAX
+    ).selected;
   }
 
   function compareMode(host) {
@@ -629,12 +631,14 @@
     var groups = [
       { id: "active", label: "Active", cls: "", items: [] },
       { id: "new", label: "New", cls: "is-up", items: [] },
-      { id: "ended", label: "Not held in end year", cls: "is-down", items: [] }
+      { id: "paused", label: "Not held yet or paused", cls: "is-down", items: [] },
+      { id: "ended", label: "Ended", cls: "is-down", items: [] }
     ];
     (events || []).forEach(function (e) {
       var g = groups[0];
       if (e.status === "new") g = groups[1];
-      else if (e.status === "ended") g = groups[2];
+      else if (e.status === "paused") g = groups[2];
+      else if (e.status === "ended") g = groups[3];
       g.items.push(e);
     });
     var lists = groups.filter(function (g) { return g.items.length; }).map(function (g) {
@@ -642,7 +646,7 @@
         '<div class="dyn-events-group__lbl ' + g.cls + '">' + esc(g.label) + "</div>" +
         g.items.map(function (e) {
           var side = e.status === "new" ? ("since " + e.year) :
-            (e.status === "ended" ? ("last " + e.year) : "");
+            (e.status === "ended" || e.status === "paused" ? ("last " + e.year) : "");
           return '<div class="dyn-events-row"><span>' + esc(e.name) +
             "</span><span class=\"dyn-muted\">" + esc(side) + "</span></div>";
         }).join("") +
@@ -703,18 +707,15 @@
         esc(DRIVER_LABELS[biggest] || "—") + " (" +
         esc(fmtSigned(parts[biggest] || 0)) + ").";
     } else {
-      var peak = null;
-      (drivers.yearly || []).forEach(function (y) {
-        var nw = (y.parts && y.parts.nw) || 0;
-        if (!peak || nw > peak.nw) peak = { year: y.year, nw: nw, partial: y.partial };
-      });
-      if (peak && peak.nw > 0) {
-        summary = esc(scopeName) + ": new events added the most entries in " +
+      var EG = root.EGDynamics;
+      var peak = EG.yearlyLargestDriver(drivers.yearly || []);
+      if (peak) {
+        summary = esc(scopeName) + ": largest driver in " +
           esc(String(peak.year)) + (peak.partial ? " YTD" : "") +
-          " (" + esc(fmtSigned(peak.nw)) + ").";
+          " was " + esc(DRIVER_LABELS[peak.key] || peak.key) +
+          " (" + esc(fmtSigned(peak.value)) + ").";
       } else {
-        summary = esc(scopeName) +
-          ": changes come from the same events growing or shrinking.";
+        summary = esc(scopeName) + ": no year-to-year entry changes in this period.";
       }
     }
     var chart = view === "period"
@@ -892,6 +893,12 @@
     return parts.join("");
   }
 
+  function sparkMetricOf(host) {
+    var id = host.state.dynSparkMetric || "entries";
+    if (id !== "entries" && id !== "events" && id !== "entriesPerEvent") id = "entries";
+    return id;
+  }
+
   function sparkSvgHtml(pts) {
     var EG = root.EGDynamics;
     var vals = (pts || []).map(function (p) {
@@ -902,6 +909,21 @@
     return '<svg class="dyn-spark" viewBox="0 0 72 22" aria-hidden="true">' +
       '<path d="' + path + '" fill="none" stroke="#94a3b8" stroke-width="1.4"' +
       ' stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  function sparkSelectHtml(host) {
+    var cur = sparkMetricOf(host);
+    var opts = [
+      { id: "entries", label: "Trend: Entries" },
+      { id: "events", label: "Trend: Events" },
+      { id: "entriesPerEvent", label: "Trend: Entries / event" }
+    ];
+    return '<select id="dynSparkMetric" class="wsdc-select" aria-label="Trend metric">' +
+      opts.map(function (o) {
+        return '<option value="' + o.id + '"' +
+          (o.id === cur ? " selected" : "") + ">" + esc(o.label) + "</option>";
+      }).join("") +
+      "</select>";
   }
 
   function driverBarHtml(parts) {
@@ -918,6 +940,22 @@
         return '<i style="width:' + ((Math.abs(parts[k]) / sum) * 100).toFixed(1) +
           "%;background:" + DRIVER_COLORS[k] + '"></i>';
       }).join("") + "</span>";
+  }
+
+  function driverTipHtml(tip) {
+    // tip is "Existing +12 · New +3" — rebuild with swatches when possible.
+    return String(tip || "").split(" · ").map(function (line) {
+      var label = line;
+      var color = null;
+      Object.keys(DRIVER_LABELS).forEach(function (k) {
+        if (line.indexOf(DRIVER_LABELS[k]) === 0) color = DRIVER_COLORS[k];
+      });
+      return '<div class="dyn-float-tip__row">' +
+        (color
+          ? '<i class="dyn-chart__swatch" style="background:' + esc(color) + '"></i>'
+          : "") +
+        "<span>" + esc(label) + "</span></div>";
+    }).join("");
   }
 
   function tableHtml(host, bd, grain) {
@@ -949,6 +987,9 @@
       '<div class="dyn-table-head">' +
       '<div class="dyn-table-head__grain">' +
       grainSelectInline(host) +
+      "</div>" +
+      '<div class="dyn-table-head__spark">' +
+      sparkSelectHtml(host) +
       "</div></div>";
 
     var head =
@@ -964,15 +1005,22 @@
       "<th>What drove it</th><th>Trend</th>" +
       '<th class="dyn-col-btn"></th></tr></thead>';
 
+    var sparkMetric = sparkMetricOf(host);
     var totalAv = EG.periodAverages(bd.total || []);
     var totalChange = EG.periodChange(bd.total || []);
     var totalDrivers = EG.driverBreakdown(
       host.editions(), geoFilterFromHost(host),
       { from: host.state.dynFrom, to: host.state.dynTo }, host.dataThrough()
     );
-    var totalSpark = (bd.total || []).map(function (p) {
-      return p.missing ? null : { year: p.year, v: p.entries };
-    }).filter(Boolean);
+    function seriesSparkPts(series) {
+      return (series || []).map(function (p) {
+        if (!p || p.missing) return null;
+        var v = p[sparkMetric];
+        if (v == null || !isFinite(v)) return null;
+        return { year: p.year, v: v };
+      }).filter(Boolean);
+    }
+    var totalSpark = seriesSparkPts(bd.total || []);
 
     function rowHtml(r, isTotal) {
       var key = isTotal ? null : String(r.key);
@@ -984,9 +1032,7 @@
       var parts = isTotal
         ? (totalDrivers.period && totalDrivers.period.parts)
         : (r.drivers && r.drivers.period && r.drivers.period.parts);
-      var sparkPts = isTotal ? totalSpark : (r.series || []).map(function (p) {
-        return p.missing ? null : { year: p.year, v: p.entries };
-      }).filter(Boolean);
+      var sparkPts = isTotal ? totalSpark : seriesSparkPts(r.series || []);
       var nameStyle = color ? (' style="color:' + esc(color) + ';font-weight:600"') : (isFocus ? ' style="font-weight:600;text-decoration:underline"' : "");
       var name = isTotal
         ? "<strong>Total</strong>"
@@ -1101,7 +1147,8 @@
                   ? { event_id: focusRow.key }
                   : geo)
               : geo,
-            range
+            range,
+            through
           ),
           scopeName
         )) +
@@ -1521,11 +1568,26 @@
       btn.addEventListener("click", function (ev) {
         ev.stopPropagation();
         var key = String(btn.getAttribute("data-dyn-cmp"));
+        var EG = root.EGDynamics;
+        // First "+" with no focus → focus that row (keeps KPI/charts aligned).
+        if (!focusKeyOf(host)) {
+          host.state.dynFocusKey = key;
+          host.state.dynCompareKeys = [];
+          host.writeUrl();
+          host.render();
+          return;
+        }
         var keys = compareKeysOf(host).slice();
         var i = keys.indexOf(key);
+        if (String(key) === String(focusKeyOf(host))) {
+          // Focus row: "+" is a no-op (already drawn as focus).
+          return;
+        }
         if (i >= 0) keys.splice(i, 1);
         else if (keys.length < COMPARE_MAX) keys.push(key);
-        host.state.dynCompareKeys = keys;
+        host.state.dynCompareKeys = EG.normalizeCompareSelection(
+          focusKeyOf(host), keys, COMPARE_MAX
+        ).compare;
         host.writeUrl();
         host.render();
       });
@@ -1584,15 +1646,20 @@
     rootEl.querySelectorAll("[data-driver-tip]").forEach(function (el) {
       el.addEventListener("mousemove", function (ev) {
         var tip = el.getAttribute("data-driver-tip") || "";
-        var html = tip.split(" · ").map(function (line) {
-          return '<div class="dyn-float-tip__row"><span>' + esc(line) + "</span></div>";
-        }).join("");
-        showFloatTip(body, html, ev.clientX, ev.clientY);
+        showFloatTip(body, driverTipHtml(tip), ev.clientX, ev.clientY);
       });
       el.addEventListener("mouseleave", function () {
         hideFloatTip(body);
       });
     });
+    var sparkSel = rootEl.querySelector("#dynSparkMetric");
+    if (sparkSel) {
+      sparkSel.addEventListener("change", function () {
+        host.state.dynSparkMetric = sparkSel.value;
+        host.writeUrl();
+        host.render();
+      });
+    }
     rootEl.querySelectorAll("[data-dyn-edition]").forEach(function (tr) {
       tr.addEventListener("click", function () {
         host.state.dynEditionKey = tr.getAttribute("data-dyn-edition");
