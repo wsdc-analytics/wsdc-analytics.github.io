@@ -38,7 +38,21 @@ var partialRange = { from: 2024, to: 2026 };
 var withPartial = EG.seriesByYear(editions, {}, partialRange, through);
 assert.ok(withPartial.some(function (p) { return p.year === 2026 && p.partial; }));
 var avgEx = EG.periodAverages(withPartial, { fullYearsOnly: true });
-assert.strictEqual(avgEx.nYears, 2, "2026 excluded from averages");
+assert.strictEqual(avgEx.nYears, 2, "2026 excluded when fullYearsOnly");
+var avgInc = EG.periodAverages(withPartial);
+assert.strictEqual(avgInc.nYears, 3, "2026 YTD included in averages by default");
+
+// y-axis always starts at zero
+var chart = EG.lineChartModel([{
+  key: "t",
+  label: "Total",
+  color: "#000",
+  points: withPartial
+}], { metric: "entries", years: withPartial.map(function (p) { return p.year; }) });
+assert.strictEqual(chart.min, 0, "y-axis min is 0");
+assert.ok(chart.lines[0].segs.every(function (s) {
+  return s.pts && typeof s.partial === "boolean";
+}), "segs are {pts, partial}");
 
 var europe = EG.filterEditions(editions, { continent: "Europe" }, { from: 2024, to: 2024 });
 assert.ok(europe.length > 0, "europe 2024");
