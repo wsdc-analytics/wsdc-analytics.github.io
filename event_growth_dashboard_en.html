@@ -1207,7 +1207,7 @@
           <button type="button" class="wsdc-info-btn" id="methodInfoBtn" aria-label="Methodology" aria-expanded="false" aria-controls="methodIsland" title="Methodology">
             <span aria-hidden="true">i</span>
           </button>
-          <button type="button" class="dyn-btn" id="dynOpenBtn" aria-pressed="false" aria-controls="dynLayer" title="Multi-year dynamics">Dynamics</button>
+          <button type="button" class="dyn-btn" id="dynOpenBtn" hidden aria-pressed="false" aria-controls="dynLayer" title="Multi-year dynamics">Dynamics</button>
           <span class="page-head__updated" id="updatedStamp">—</span>
         </div>
         <p class="subtitle">Are WSDC events growing or shrinking — and where? This tool compares competitor counts at every event with its previous edition and rolls them up by continent, country, state and city. For the current year it compares year-to-date (closed months in full; the open month matched to published events only); finished years compare full years. Click the map or the list to drill down, and use the <em>Event trend</em> pills to focus on growing, declining, stable or new events.</p>
@@ -1541,6 +1541,15 @@
     dynRole: "Leader",
     tiersData: null
   };
+
+  /** Dynamics is local-only until explicitly published. Use ?dyn=1 to force. */
+  function dynamicsLocallyEnabled() {
+    var q = new URLSearchParams(location.search);
+    if (q.get("dyn") === "1") return true;
+    if (q.get("dyn") === "0") return false;
+    var h = location.hostname || "";
+    return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "";
+  }
 
   var EMPTY_FC = { type: "FeatureCollection", features: [] };
   var MAP_POLY_SRC = "eg-poly";
@@ -1885,7 +1894,7 @@
     if (state.city && state.level !== "country" && state.level !== "state") {
       state.city = null;
     }
-    state.dynOpen = q.get("mode") === "dynamics";
+    state.dynOpen = dynamicsLocallyEnabled() && q.get("mode") === "dynamics";
     if (q.get("from")) state.dynFrom = Number(q.get("from"));
     if (q.get("to")) state.dynTo = Number(q.get("to"));
     if (q.get("grain")) state.dynGrain = q.get("grain");
@@ -5968,14 +5977,22 @@
     });
     document.getElementById("methodIslandClose").addEventListener("click", closeMethod);
     document.getElementById("methodLayerBackdrop").addEventListener("click", closeMethod);
-    document.getElementById("dynOpenBtn").addEventListener("click", function () {
-      if (state.dynOpen) EGDynamicsPanel.close(dynHost());
-      else {
-        closeMethod();
-        closeTipPops();
-        EGDynamicsPanel.open(dynHost());
-      }
-    });
+    var dynBtn = document.getElementById("dynOpenBtn");
+    if (dynBtn && dynamicsLocallyEnabled()) {
+      dynBtn.hidden = false;
+      dynBtn.addEventListener("click", function () {
+        if (state.dynOpen) EGDynamicsPanel.close(dynHost());
+        else {
+          closeMethod();
+          closeTipPops();
+          EGDynamicsPanel.open(dynHost());
+        }
+      });
+    } else if (dynBtn) {
+      dynBtn.hidden = true;
+      dynBtn.setAttribute("aria-hidden", "true");
+      state.dynOpen = false;
+    }
     document.getElementById("dynCloseBtn").addEventListener("click", function () {
       EGDynamicsPanel.close(dynHost());
     });
