@@ -64,13 +64,29 @@
 
   function yearTickLabel(y) {
     var s = String(y);
-    // Edition charts use "18/09"-style labels — leave them alone.
-    if (s.indexOf("/") !== -1) return s;
+    // Edition charts use month labels ("Sep 2025") — leave non-year strings alone.
+    if (s.indexOf("/") !== -1 || s.indexOf(" ") !== -1) return s;
     var n = Number(y);
     if (!isFinite(n)) return s;
     // Partial calendar year is tagged on the model via partial last points;
     // the tick itself gets a short "YTD" suffix when the year matches.
     return s;
+  }
+
+  var CAUSE_MARK = {
+    venue_move: { sym: "V", color: "#b45309", label: "Venue" },
+    date_shift: { sym: "D", color: "#1d4ed8", label: "Dates" },
+    concurrent: { sym: "S", color: "#7c3aed", label: "Same weekend" },
+    gap: { sym: "G", color: "#64748b", label: "Gap" }
+  };
+
+  function causeMark(flag) {
+    if (!flag) return null;
+    if (CAUSE_MARK[flag.id]) return CAUSE_MARK[flag.id];
+    if (String(flag.id).indexOf("div_drop_") === 0) {
+      return { sym: "↓", color: "#be123c", label: "Division drop" };
+    }
+    return { sym: "!", color: "#64748b", label: flag.label || flag.id };
   }
 
   function pickYearTicks(years) {
@@ -154,7 +170,9 @@
     if (tierDots) {
       model.lines.forEach(function (line) {
         line.points.forEach(function (p) {
-          var tier = p.meta && p.meta.tier;
+          var src = p.meta || {};
+          var info = src.meta || src;
+          var tier = info.tier;
           parts.push(
             '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) +
             '" r="3.5" fill="' + esc(tierColor(tier)) +
@@ -163,6 +181,42 @@
             esc(String(tier || "—")) + " · " + esc(fmtN(p.v)) +
             "</title></circle>"
           );
+        });
+      });
+    }
+    if (opts.causeMarkers) {
+      model.lines.forEach(function (line) {
+        line.points.forEach(function (p) {
+          var src = p.meta || {};
+          var info = src.meta || src;
+          var flags = info.flags || [];
+          if (!flags.length) return;
+          var edKey = info.editionKey;
+          var tip = flags.map(function (f) {
+            return f.label + (f.detail ? " (" + f.detail + ")" : "");
+          }).join(" · ");
+          var kinds = [];
+          var seen = {};
+          flags.forEach(function (f) {
+            var m = causeMark(f);
+            var k = m.label;
+            if (seen[k]) return;
+            seen[k] = true;
+            kinds.push(m);
+          });
+          kinds.slice(0, 3).forEach(function (m, mi) {
+            var cx = p.x;
+            var cy = p.y - 10 - mi * 11;
+            parts.push(
+              '<g class="dyn-cause-mark"' +
+              (edKey ? ' data-dyn-edition="' + esc(edKey) + '"' : "") +
+              ' transform="translate(' + cx.toFixed(1) + "," + cy.toFixed(1) + ')">' +
+              '<circle r="6" fill="' + esc(m.color) + '" opacity="0.92"/>' +
+              '<text text-anchor="middle" dy="3.5" font-size="7" font-weight="700" fill="#fff">' +
+              esc(m.sym) + "</text>" +
+              "<title>" + esc(tip) + "</title></g>"
+            );
+          });
         });
       });
     }
@@ -1067,36 +1121,17 @@
     return chipsHtml(host, bd) + cards + drivers + tableHtml(host, bd, grain);
   }
 
-  function renderEventView(host) {
+  function eventKpiCard(host, series, scopeName) {
     var EG = root.EGDynamics;
-    var s = host.state;
-    var range = { from: s.dynFrom, to: s.dynTo };
-    var through = host.dataThrough();
-    var series = EG.eventEditionSeries(
-      host.editions(), s.dynEventId, range, through
-    );
-    var points = series.editions.map(function (e) {
+    var eds = series.editions || [];
+    var labels = eds.map(function (e) {
+      return EG.editionMonthLabel(e.year, e.month);
+    });
+    var modelPts = eds.map(function (e, i) {
       return {
-        year: e.year,
-        month: e.month,
+        year: labels[i],
         entries: e.entries,
-        events: 1,
-        entriesPerEvent: e.entries,
-        partial: e.partial,
-        start: e.start,
-        key: e.year + "-" + String(e.month).padStart(2, "0")
-      };
-    });
-    // Use edition index on x via synthetic year labels
-    var years = points.map(function (p) {
-      return String(p.year).slice(2) + "/" + String(p.month).padStart(2, "0");
-    });
-    var modelPts = points.map(function (p, i) {
-      return {
-        year: years[i],
-        entries: p.entries,
-        partial: p.partial,
-        meta: p
+        partial: e.partial
       };
     });
     var model = EG.lineChartModel([{
@@ -1107,42 +1142,134 @@
       avg: null
     }], {
       metric: "entries",
-      years: years,
+      years: labels,
+      width: 320,
+      height: 150,
+      padL: 28,
+      padR: 36,
+      padT: 14,
+      padB: 22
+    });
+    var change = null;
+    if (eds.length) {
+      var start = eds[0];
+      var end = eds[eds.length - 1];
+      var abs = end.entries - start.entries;
+      change = {
+        startYear: EG.editionMonthLabel(start.year, start.month),
+        abs: abs,
+        pct: start.entries ? abs / start.entries : null
+      };
+    }
+    var avgs = { entries: series.average };
+    return '<div class="dyn-metric-card" data-metric="entries">' +
+      '<div class="dyn-metric-card__period">' +
+      esc(scopeName + " · " + periodLabel(host)) + "</div>" +
+      '<div class="dyn-metric-card__name">Entries / edition</div>' +
+      '<div class="dyn-metric-card__val">' + esc(fmtN(series.average)) + "</div>" +
+      deltaHtml(change) +
+      '<div class="dyn-chart">' +
+      enrichChartSvg(model, "entries", avgs, change, false) +
+      "</div></div>";
+  }
+
+  function causeLegendHtml() {
+    var keys = ["venue_move", "date_shift", "concurrent", "div_drop"];
+    return '<div class="dyn-cause-legend">' + keys.map(function (id) {
+      var m = id === "div_drop"
+        ? { sym: "↓", color: "#be123c", label: "Division drop" }
+        : CAUSE_MARK[id];
+      return '<span><i class="dyn-cause-legend__dot" style="background:' +
+        esc(m.color) + '">' + esc(m.sym) + "</i>" + esc(m.label) + "</span>";
+    }).join("") + "</div>";
+  }
+
+  function flagsCellHtml(flags) {
+    if (!flags || !flags.length) {
+      return '<span class="dyn-muted">—</span>';
+    }
+    return '<div class="dyn-flag-chips">' + flags.map(function (f) {
+      var m = causeMark(f);
+      return '<span class="dyn-flag-chip" title="' +
+        esc(f.label + (f.detail ? " · " + f.detail : "")) +
+        '" style="background:' + esc(m.color) + '">' + esc(m.sym) + "</span>";
+    }).join("") + "</div>";
+  }
+
+  function renderEventView(host) {
+    var EG = root.EGDynamics;
+    var s = host.state;
+    var range = { from: s.dynFrom, to: s.dynTo };
+    var through = host.dataThrough();
+    var allEditions = host.editions();
+    var series = EG.eventEditionSeries(allEditions, s.dynEventId, range, through);
+    var scopeName = scopeTitle(host);
+    var history = allEditions.filter(function (e) {
+      return Number(e.event_id) === Number(s.dynEventId);
+    });
+    var flagMap = EG.flagsByEditionKey(
+      series.editions, history, allEditions, host.tiersEditions()
+    );
+
+    var labels = series.editions.map(function (e) {
+      return EG.editionMonthLabel(e.year, e.month);
+    });
+    var modelPts = series.editions.map(function (e, i) {
+      var key = EG.editionKey(e.year, e.month);
+      return {
+        year: labels[i],
+        entries: e.entries,
+        partial: e.partial,
+        meta: {
+          editionKey: key,
+          flags: flagMap[key] || [],
+          edition: e
+        }
+      };
+    });
+    var model = EG.lineChartModel([{
+      key: "__event__",
+      label: "Entries",
+      color: EG.TOTAL_COLOR,
+      points: modelPts,
+      avg: null
+    }], {
+      metric: "entries",
+      years: labels,
       width: 640,
-      height: 200,
+      height: 220,
       padL: 40,
-      padR: 12,
-      padT: 12,
+      padR: 14,
+      padT: 28,
       padB: 28
     });
 
     var role = s.dynRole || "Leader";
     var divChart = renderDivisionChart(host, series.editions, role);
 
-    var ranked = series.editions.slice().sort(function (a, b) {
-      return b.entries - a.entries;
-    });
     var table =
       '<div class="dyn-table-wrap"><table class="dyn-table"><thead><tr>' +
       "<th>Edition</th><th class=\"num\">Entries</th><th class=\"num\">vs avg</th>" +
-      "<th></th></tr></thead><tbody>" +
-      ranked.map(function (e, i) {
-        var key = e.year + "-" + String(e.month).padStart(2, "0");
-        var tag = i === 0 ? "Best" : (i === ranked.length - 1 ? "Lowest" : "");
-        return '<tr data-dyn-edition="' + esc(key) + '">' +
-          "<td>" + esc(key) + (e.partial ? " · partial" : "") + "</td>" +
+      "<th>Flags</th></tr></thead><tbody>" +
+      series.editions.map(function (e) {
+        var key = EG.editionKey(e.year, e.month);
+        var label = EG.editionMonthLabel(e.year, e.month) +
+          (e.partial ? " · YTD" : "");
+        return '<tr class="dyn-edition-row" data-dyn-edition="' + esc(key) + '">' +
+          "<td>" + esc(label) + "</td>" +
           '<td class="num">' + esc(fmtN(e.entries)) + "</td>" +
           '<td class="num">' + esc(fmtPct(e.pctFromAvg)) + "</td>" +
-          "<td>" + esc(tag) + "</td></tr>";
+          "<td>" + flagsCellHtml(flagMap[key]) + "</td></tr>";
       }).join("") +
       "</tbody></table></div>";
 
     return '<button type="button" class="dyn-back-link" data-dyn-jump="back-event">← Back to geography</button>' +
-      '<div class="dyn-kpis"><div class="dyn-kpi"><div class="dyn-kpi__lbl">Entries / edition</div>' +
-      '<div class="dyn-kpi__val">' + esc(fmtN(series.average)) + "</div></div></div>" +
-      '<div class="dyn-charts"><div class="dyn-chart">' +
+      '<div class="dyn-charts is-geo">' + eventKpiCard(host, series, scopeName) + "</div>" +
+      '<div class="dyn-charts">' +
+      '<div class="dyn-chart">' +
       '<div class="dyn-chart__title">Entries by edition</div>' +
-      renderLineSvg(model, null) +
+      renderLineSvg(model, null, { causeMarkers: true }) +
+      causeLegendHtml() +
       "</div></div>" +
       '<div class="dyn-seg" role="group" aria-label="Role">' +
       '<button type="button" data-dyn-role="Leader" aria-pressed="' +
@@ -1150,8 +1277,9 @@
       '<button type="button" data-dyn-role="Follower" aria-pressed="' +
       (role === "Follower" ? "true" : "false") + '">Follower</button>' +
       "</div>" +
-      divChart +
-      "<h3 style=\"font-size:12px;margin:12px 0 6px\">Editions ranked</h3>" +
+      '<div class="dyn-charts">' + divChart + "</div>" +
+      '<div class="dyn-table-head"><div class="dyn-table-head__title">Editions</div>' +
+      '<span class="dyn-muted">Click a row for the edition card</span></div>' +
       table;
   }
 
@@ -1159,7 +1287,7 @@
     var EG = root.EGDynamics;
     var tiers = host.tiersEditions();
     var years = eventEditions.map(function (e) {
-      return String(e.year).slice(2) + "/" + String(e.month).padStart(2, "0");
+      return EG.editionMonthLabel(e.year, e.month);
     });
     var seriesList = EG.DYNAMICS_RULES.divisions.map(function (div, i) {
       var points = eventEditions.map(function (e, idx) {
@@ -1195,9 +1323,10 @@
     var svg = renderLineSvg(model, null, { tierDots: true });
     return '<div class="dyn-chart"><div class="dyn-chart__title">Division headcount (' +
       esc(role) + ") — point color = tier</div>" + svg +
-      '<div class="dyn-chart__legend">' +
+      '<div class="dyn-chart__legend" role="list">' +
       EG.DYNAMICS_RULES.divisions.map(function (d, i) {
-        return '<span><i class="dyn-chart__swatch" style="background:' +
+        return '<span role="listitem" class="dyn-chart__legend-item">' +
+          '<i class="dyn-chart__swatch" style="background:' +
           EG.colorForIndex(i) + '"></i>' + esc(d) + "</span>";
       }).join("") +
       "</div></div>";

@@ -565,6 +565,21 @@
     return best;
   }
 
+  var MONTH_SHORT = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+  ];
+
+  function editionMonthLabel(year, month) {
+    var m = Number(month);
+    var name = isFinite(m) && m >= 1 && m <= 12 ? MONTH_SHORT[m - 1] : String(month || "");
+    return name + " " + String(year);
+  }
+
+  function editionKey(year, month) {
+    return String(year) + "-" + String(month).padStart(2, "0");
+  }
+
   function eventEditionSeries(editions, eventId, range, dataThrough) {
     var eid = Number(eventId);
     var rows = filterEditions(editions, { event_id: eid }, range)
@@ -573,14 +588,12 @@
         return Number(a.year) - Number(b.year) ||
           Number(a.month) - Number(b.month);
       });
-    var avgBase = rows.filter(function (e) {
-      return !isPartialYear(e.year, dataThrough);
-    });
+    // Include the open/partial year in the edition average (same rule as period averages).
     var sum = 0;
-    avgBase.forEach(function (e) {
+    rows.forEach(function (e) {
       sum += Number(e.competitors) || 0;
     });
-    var avg = avgBase.length ? sum / avgBase.length : null;
+    var avg = rows.length ? sum / rows.length : null;
     return {
       editions: rows.map(function (e) {
         var n = Number(e.competitors);
@@ -607,6 +620,52 @@
       }),
       average: avg
     };
+  }
+
+  function editionCauseFlags(edition, prevEdition, tiersRow, prevTiersRow, allEditions) {
+    var flags = editionFlags(edition, prevEdition, tiersRow, prevTiersRow).filter(function (f) {
+      // Surface the cause markers called out in the Dynamics event view.
+      return f.id === "venue_move" ||
+        f.id === "date_shift" ||
+        f.id === "gap" ||
+        String(f.id).indexOf("div_drop_") === 0;
+    });
+    var concurrent = concurrentEditions(edition, allEditions);
+    if (concurrent.length && !flags.some(function (f) { return f.id === "concurrent"; })) {
+      flags.unshift({
+        id: "concurrent",
+        label: "Same-weekend events",
+        detail: concurrent.length + " on this continent"
+      });
+    }
+    return flags;
+  }
+
+  function flagsByEditionKey(eventEditions, allOfEvent, allEditions, tiersEditions) {
+    var history = (allOfEvent || []).slice().sort(function (a, b) {
+      return Number(a.year) - Number(b.year) ||
+        Number(a.month) - Number(b.month);
+    });
+    var out = {};
+    (eventEditions || []).forEach(function (edition) {
+      var idx = -1;
+      for (var i = 0; i < history.length; i += 1) {
+        if (Number(history[i].year) === Number(edition.year) &&
+            Number(history[i].month) === Number(edition.month)) {
+          idx = i;
+          break;
+        }
+      }
+      var prev = idx > 0 ? history[idx - 1] : null;
+      var curFull = idx >= 0 ? history[idx] : edition;
+      var tRow = findTiersRow(tiersEditions, edition.event_id, edition.year, edition.month);
+      var tPrev = prev
+        ? findTiersRow(tiersEditions, prev.event_id, prev.year, prev.month)
+        : null;
+      out[editionKey(edition.year, edition.month)] =
+        editionCauseFlags(curFull, prev, tRow, tPrev, allEditions);
+    });
+    return out;
   }
 
   function sparklinePath(values, w, h, pad) {
@@ -1003,6 +1062,10 @@
     concurrentEditions: concurrentEditions,
     divisionCounts: divisionCounts,
     editionFlags: editionFlags,
+    editionCauseFlags: editionCauseFlags,
+    flagsByEditionKey: flagsByEditionKey,
+    editionMonthLabel: editionMonthLabel,
+    editionKey: editionKey,
     findTiersRow: findTiersRow,
     eventEditionSeries: eventEditionSeries,
     sparklinePath: sparklinePath,

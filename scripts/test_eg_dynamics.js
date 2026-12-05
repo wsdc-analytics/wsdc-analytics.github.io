@@ -199,3 +199,41 @@ assert.ok(
   "default sort by change desc"
 );
 console.log("eg_dynamics drivers OK");
+
+// Event-view cause flags — Bavarian Open venue moves + Easter Swing date shift
+var bavSeries = EG.eventEditionSeries(
+  editions, 233, { from: 2018, to: 2026 }, through
+);
+assert.strictEqual(
+  EG.editionMonthLabel(2025, 9),
+  "Sep 2025",
+  "edition month label"
+);
+var bavHistory = editions.filter(function (e) {
+  return Number(e.event_id) === 233;
+});
+var bavFlags = EG.flagsByEditionKey(
+  bavSeries.editions, bavHistory, editions, tiers.editions || tiers
+);
+assert.ok(
+  (bavFlags["2023-09"] || []).some(function (f) { return f.id === "venue_move"; }),
+  "Bavarian Open 2023 venue_move"
+);
+assert.ok(
+  (bavFlags["2023-09"] || []).some(function (f) { return f.id === "concurrent"; }),
+  "Bavarian Open 2023 concurrent"
+);
+var easterSeries = EG.eventEditionSeries(
+  editions, 18, { from: 2018, to: 2026 }, through
+);
+var easterHistory = editions.filter(function (e) {
+  return Number(e.event_id) === 18;
+});
+var easterFlags = EG.flagsByEditionKey(
+  easterSeries.editions, easterHistory, editions, tiers.editions || tiers
+);
+assert.ok(
+  (easterFlags["2019-04"] || []).some(function (f) { return f.id === "date_shift"; }),
+  "Easter Swing 2019 date_shift"
+);
+console.log("eg_dynamics event flags OK");
