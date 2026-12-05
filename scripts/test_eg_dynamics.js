@@ -38,7 +38,21 @@ var partialRange = { from: 2024, to: 2026 };
 var withPartial = EG.seriesByYear(editions, {}, partialRange, through);
 assert.ok(withPartial.some(function (p) { return p.year === 2026 && p.partial; }));
 var avgEx = EG.periodAverages(withPartial, { fullYearsOnly: true });
-assert.strictEqual(avgEx.nYears, 2, "2026 excluded from averages");
+assert.strictEqual(avgEx.nYears, 2, "2026 excluded when fullYearsOnly");
+var avgInc = EG.periodAverages(withPartial);
+assert.strictEqual(avgInc.nYears, 3, "2026 YTD included in averages by default");
+
+// y-axis always starts at zero
+var chart = EG.lineChartModel([{
+  key: "t",
+  label: "Total",
+  color: "#000",
+  points: withPartial
+}], { metric: "entries", years: withPartial.map(function (p) { return p.year; }) });
+assert.strictEqual(chart.min, 0, "y-axis min is 0");
+assert.ok(chart.lines[0].segs.every(function (s) {
+  return s.pts && typeof s.partial === "boolean";
+}), "segs are {pts, partial}");
 
 var europe = EG.filterEditions(editions, { continent: "Europe" }, { from: 2024, to: 2024 });
 assert.ok(europe.length > 0, "europe 2024");
@@ -142,3 +156,46 @@ console.log("eg_dynamics smoke OK", {
   flagIds: ids,
   gapSegs: gapModel.lines[0].segs.length
 });
+
+// Driver breakdown — Germany 2018–2026 YTD checkpoints
+var deRange = { from: 2018, to: 2026 };
+var de = EG.driverBreakdown(editions, { country: "Germany" }, deRange, through);
+assert.strictEqual(de.period.net, de.period.end - de.period.start, "period net == end-start");
+assert.strictEqual(
+  de.period.parts.ex + de.period.parts.nw + de.period.parts.rt + de.period.parts.gn,
+  de.period.net,
+  "period parts sum to net"
+);
+assert.strictEqual(de.period.parts.ex, 698, "Germany period existing");
+assert.strictEqual(de.period.parts.nw + de.period.parts.rt, 2725, "Germany period new+returning");
+assert.strictEqual(de.period.parts.gn, -492, "Germany period gone");
+var y2022 = de.yearly.find(function (y) { return y.year === 2022; });
+assert.ok(y2022 && y2022.parts.rt === 1356, "Germany 2022 returning");
+var y2025 = de.yearly.find(function (y) { return y.year === 2025; });
+assert.ok(y2025 && y2025.parts.nw === 1299, "Germany 2025 new");
+var y2026 = de.yearly.find(function (y) { return y.year === 2026; });
+assert.ok(y2026, "Germany 2026 yearly");
+assert.strictEqual(y2026.parts.ex, -97, "Germany 2026 existing");
+assert.strictEqual(y2026.parts.nw, 1110, "Germany 2026 new");
+assert.strictEqual(y2026.parts.gn, -183, "Germany 2026 gone");
+
+var munichSeries = EG.seriesByYear(
+  editions, { country: "Germany", city: "Munich" }, deRange, through
+);
+assert.strictEqual(EG.eventsRelevant(munichSeries), false, "Munich events not relevant");
+var gerSeries = EG.seriesByYear(editions, { country: "Germany" }, deRange, through);
+assert.strictEqual(EG.eventsRelevant(gerSeries), true, "Germany events relevant");
+var stockholmSeries = EG.seriesByYear(
+  editions, { country: "Sweden", city: "Stockholm" }, deRange, through
+);
+assert.strictEqual(EG.eventsRelevant(stockholmSeries), true, "Stockholm events relevant");
+
+var bdCity = EG.breakdown(
+  editions, { country: "Germany" }, "city", deRange, through, 20
+);
+assert.ok(bdCity.rows[0].change, "breakdown rows have change");
+assert.ok(
+  bdCity.rows[0].change.abs >= bdCity.rows[bdCity.rows.length - 1].change.abs,
+  "default sort by change desc"
+);
+console.log("eg_dynamics drivers OK");
