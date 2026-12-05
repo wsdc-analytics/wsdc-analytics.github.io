@@ -38,7 +38,21 @@ var partialRange = { from: 2024, to: 2026 };
 var withPartial = EG.seriesByYear(editions, {}, partialRange, through);
 assert.ok(withPartial.some(function (p) { return p.year === 2026 && p.partial; }));
 var avgEx = EG.periodAverages(withPartial, { fullYearsOnly: true });
-assert.strictEqual(avgEx.nYears, 2, "2026 excluded from averages");
+assert.strictEqual(avgEx.nYears, 2, "2026 excluded when fullYearsOnly");
+var avgInc = EG.periodAverages(withPartial);
+assert.strictEqual(avgInc.nYears, 3, "2026 YTD included in averages by default");
+
+// y-axis always starts at zero
+var chart = EG.lineChartModel([{
+  key: "t",
+  label: "Total",
+  color: "#000",
+  points: withPartial
+}], { metric: "entries", years: withPartial.map(function (p) { return p.year; }) });
+assert.strictEqual(chart.min, 0, "y-axis min is 0");
+assert.ok(chart.lines[0].segs.every(function (s) {
+  return s.pts && typeof s.partial === "boolean";
+}), "segs are {pts, partial}");
 
 var europe = EG.filterEditions(editions, { continent: "Europe" }, { from: 2024, to: 2024 });
 assert.ok(europe.length > 0, "europe 2024");
@@ -142,3 +156,137 @@ console.log("eg_dynamics smoke OK", {
   flagIds: ids,
   gapSegs: gapModel.lines[0].segs.length
 });
+
+// Driver breakdown — Germany 2018–2026 YTD checkpoints
+var deRange = { from: 2018, to: 2026 };
+var de = EG.driverBreakdown(editions, { country: "Germany" }, deRange, through);
+assert.strictEqual(de.period.net, de.period.end - de.period.start, "period net == end-start");
+assert.strictEqual(
+  de.period.parts.ex + de.period.parts.nw + de.period.parts.rt + de.period.parts.gn,
+  de.period.net,
+  "period parts sum to net"
+);
+assert.strictEqual(de.period.parts.ex, 698, "Germany period existing");
+assert.strictEqual(de.period.parts.nw + de.period.parts.rt, 2725, "Germany period new+returning");
+assert.strictEqual(de.period.parts.gn, -492, "Germany period gone");
+var y2022 = de.yearly.find(function (y) { return y.year === 2022; });
+assert.ok(y2022 && y2022.parts.rt === 1356, "Germany 2022 returning");
+var y2025 = de.yearly.find(function (y) { return y.year === 2025; });
+assert.ok(y2025 && y2025.parts.nw === 1299, "Germany 2025 new");
+var y2026 = de.yearly.find(function (y) { return y.year === 2026; });
+assert.ok(y2026, "Germany 2026 yearly");
+assert.strictEqual(y2026.parts.ex, -97, "Germany 2026 existing");
+assert.strictEqual(y2026.parts.nw, 1110, "Germany 2026 new");
+assert.strictEqual(y2026.parts.gn, -183, "Germany 2026 gone");
+
+var munichSeries = EG.seriesByYear(
+  editions, { country: "Germany", city: "Munich" }, deRange, through
+);
+assert.strictEqual(EG.eventsRelevant(munichSeries), false, "Munich events not relevant");
+var gerSeries = EG.seriesByYear(editions, { country: "Germany" }, deRange, through);
+assert.strictEqual(EG.eventsRelevant(gerSeries), true, "Germany events relevant");
+var stockholmSeries = EG.seriesByYear(
+  editions, { country: "Sweden", city: "Stockholm" }, deRange, through
+);
+assert.strictEqual(EG.eventsRelevant(stockholmSeries), true, "Stockholm events relevant");
+
+var bdCity = EG.breakdown(
+  editions, { country: "Germany" }, "city", deRange, through, 20
+);
+assert.ok(bdCity.rows[0].change, "breakdown rows have change");
+assert.ok(
+  bdCity.rows[0].change.abs >= bdCity.rows[bdCity.rows.length - 1].change.abs,
+  "default sort by change desc"
+);
+console.log("eg_dynamics drivers OK");
+
+// Event-view cause flags — Bavarian Open venue moves + Easter Swing date shift
+var bavSeries = EG.eventEditionSeries(
+  editions, 233, { from: 2018, to: 2026 }, through
+);
+assert.strictEqual(
+  EG.editionMonthLabel(2025, 9),
+  "Sep 2025",
+  "edition month label"
+);
+var bavHistory = editions.filter(function (e) {
+  return Number(e.event_id) === 233;
+});
+var bavFlags = EG.flagsByEditionKey(
+  bavSeries.editions, bavHistory, editions, tiers.editions || tiers
+);
+assert.ok(
+  (bavFlags["2023-09"] || []).some(function (f) { return f.id === "venue_move"; }),
+  "Bavarian Open 2023 venue_move"
+);
+assert.ok(
+  (bavFlags["2023-09"] || []).some(function (f) { return f.id === "concurrent"; }),
+  "Bavarian Open 2023 concurrent"
+);
+var easterSeries = EG.eventEditionSeries(
+  editions, 18, { from: 2018, to: 2026 }, through
+);
+var easterHistory = editions.filter(function (e) {
+  return Number(e.event_id) === 18;
+});
+var easterFlags = EG.flagsByEditionKey(
+  easterSeries.editions, easterHistory, editions, tiers.editions || tiers
+);
+assert.ok(
+  (easterFlags["2019-04"] || []).some(function (f) { return f.id === "date_shift"; }),
+  "Easter Swing 2019 date_shift"
+);
+console.log("eg_dynamics event flags OK");
+
+// Selection helpers: focus + up to 4 compares
+var sel = EG.normalizeCompareSelection("A", ["A", "B", "C", "D", "E", "F"], 4);
+assert.strictEqual(sel.focus, "A");
+assert.deepStrictEqual(sel.compare, ["B", "C", "D", "E"]);
+assert.deepStrictEqual(sel.selected, ["A", "B", "C", "D", "E"]);
+assert.strictEqual(sel.selected.length, 5, "focus + 4 compares");
+
+// Yearly summary uses largest |driver|, not only New
+var fakeYearly = [
+  { year: 2020, partial: false, net: -100, parts: { ex: -20, nw: 0, rt: 0, gn: -80 } },
+  { year: 2025, partial: false, net: 50, parts: { ex: 10, nw: 40, rt: 0, gn: 0 } }
+];
+var peak = EG.yearlyLargestDriver(fakeYearly);
+assert.strictEqual(peak.year, 2020);
+assert.strictEqual(peak.key, "gn");
+assert.strictEqual(peak.value, -80);
+
+// isNew = missing from range start year
+var newSeries = [
+  { year: 2018, entries: null, missing: true },
+  { year: 2019, entries: null, missing: true },
+  { year: 2024, entries: 100, missing: false },
+  { year: 2025, entries: 120, missing: false }
+];
+assert.strictEqual(EG.periodChange(newSeries).isNew, true, "mid-period debut is New");
+var oldSeries = [
+  { year: 2018, entries: 50, missing: false },
+  { year: 2025, entries: 80, missing: false }
+];
+assert.strictEqual(EG.periodChange(oldSeries).isNew, false, "present in start year not New");
+
+// Open-year pause label for Events in period
+var munichEvents = EG.eventsInPeriod(
+  editions,
+  { country: "Germany", city: "Munich" },
+  { from: 2018, to: 2026 },
+  through
+);
+var municorn = munichEvents.find(function (e) {
+  return String(e.name).indexOf("Municorn") >= 0;
+});
+assert.ok(municorn, "Municorn in Munich events");
+assert.strictEqual(municorn.status, "paused", "open year → paused not ended");
+
+var worldParts = EG.driverBreakdown(editions, {}, { from: 2018, to: 2026 }, through);
+assert.strictEqual(
+  worldParts.period.parts.ex + worldParts.period.parts.nw +
+    worldParts.period.parts.rt + worldParts.period.parts.gn,
+  worldParts.period.net,
+  "World period drivers sum to net"
+);
+console.log("eg_dynamics review fixes OK");

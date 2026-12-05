@@ -169,7 +169,9 @@
 
   function periodAverages(series, opts) {
     opts = opts || {};
-    var fullYearsOnly = opts.fullYearsOnly !== false;
+    // Default includes the open/partial year (YTD as published). Pass
+    // { fullYearsOnly: true } when a caller needs closed years only.
+    var fullYearsOnly = opts.fullYearsOnly === true;
     var rows = (series || []).filter(function (r) {
       if (!r) return false;
       if (fullYearsOnly && r.partial) return false;
@@ -287,20 +289,57 @@
       var series = seriesByYear(g.editions, null, range, dataThrough);
       var sumEntries = 0;
       series.forEach(function (p) {
-        if (p.missing || p.partial || p.entries == null) return;
+        // Include partial years so current-year debuts appear in ranking.
+        if (p.missing || p.entries == null) return;
         sumEntries += p.entries;
       });
+      // Full edition history for this grain key (needed for Returning after a gap).
+      var rowGeo = { event_id: null };
+      if (grain === "continent") rowGeo = { continent: g.key };
+      else if (grain === "country") rowGeo = { country: g.key };
+      else if (grain === "state") rowGeo = { country: "United States", state: g.key };
+      else if (grain === "region") {
+        if (String(g.key).indexOf("US|") === 0) {
+          rowGeo = { country: "United States", state: String(g.key).slice(3) };
+        } else if (String(g.key).indexOf("C|") === 0) {
+          rowGeo = { country: String(g.key).slice(2) };
+        } else {
+          rowGeo = { country: g.key };
+        }
+      } else if (grain === "city") {
+        rowGeo = {
+          city: g.sample && g.sample.city,
+          country: g.sample && g.sample.country,
+          state: g.sample && g.sample.state
+        };
+      } else if (grain === "event") {
+        rowGeo = { event_id: g.key };
+      }
+      var drivers = driverBreakdown(editions, rowGeo, range, dataThrough);
+      var change = periodChange(series);
+      var yearsPresent = series.filter(function (p) {
+        return p && !p.missing && p.events;
+      }).map(function (p) { return p.year; });
+      var firstYear = yearsPresent.length ? yearsPresent[0] : null;
+      var nEditions = g.editions.length;
       return {
         key: g.key,
         label: g.label,
         sample: g.sample,
         series: series,
         sumEntries: sumEntries,
-        averages: periodAverages(series, { fullYearsOnly: true })
+        averages: periodAverages(series),
+        change: change,
+        drivers: drivers,
+        firstYear: firstYear,
+        nEditions: nEditions,
+        isNew: change && change.isNew
       };
     });
     rows.sort(function (a, b) {
-      return b.sumEntries - a.sumEntries ||
+      var ca = a.change && a.change.abs != null ? a.change.abs : -Infinity;
+      var cb = b.change && b.change.abs != null ? b.change.abs : -Infinity;
+      return cb - ca ||
         String(a.label).localeCompare(String(b.label));
     });
     var top = rows.slice(0, n);
@@ -319,7 +358,7 @@
         label: "Other",
         series: otherSeries,
         sumEntries: rest.reduce(function (s, r) { return s + r.sumEntries; }, 0),
-        averages: periodAverages(otherSeries, { fullYearsOnly: true }),
+        averages: periodAverages(otherSeries),
         n: rest.length
       };
     }
@@ -526,6 +565,21 @@
     return best;
   }
 
+  var MONTH_SHORT = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+  ];
+
+  function editionMonthLabel(year, month) {
+    var m = Number(month);
+    var name = isFinite(m) && m >= 1 && m <= 12 ? MONTH_SHORT[m - 1] : String(month || "");
+    return name + " " + String(year);
+  }
+
+  function editionKey(year, month) {
+    return String(year) + "-" + String(month).padStart(2, "0");
+  }
+
   function eventEditionSeries(editions, eventId, range, dataThrough) {
     var eid = Number(eventId);
     var rows = filterEditions(editions, { event_id: eid }, range)
@@ -534,14 +588,12 @@
         return Number(a.year) - Number(b.year) ||
           Number(a.month) - Number(b.month);
       });
-    var avgBase = rows.filter(function (e) {
-      return !isPartialYear(e.year, dataThrough);
-    });
+    // Include the open/partial year in the edition average (same rule as period averages).
     var sum = 0;
-    avgBase.forEach(function (e) {
+    rows.forEach(function (e) {
       sum += Number(e.competitors) || 0;
     });
-    var avg = avgBase.length ? sum / avgBase.length : null;
+    var avg = rows.length ? sum / rows.length : null;
     return {
       editions: rows.map(function (e) {
         var n = Number(e.competitors);
@@ -568,6 +620,52 @@
       }),
       average: avg
     };
+  }
+
+  function editionCauseFlags(edition, prevEdition, tiersRow, prevTiersRow, allEditions) {
+    var flags = editionFlags(edition, prevEdition, tiersRow, prevTiersRow).filter(function (f) {
+      // Surface the cause markers called out in the Dynamics event view.
+      return f.id === "venue_move" ||
+        f.id === "date_shift" ||
+        f.id === "gap" ||
+        String(f.id).indexOf("div_drop_") === 0;
+    });
+    var concurrent = concurrentEditions(edition, allEditions);
+    if (concurrent.length && !flags.some(function (f) { return f.id === "concurrent"; })) {
+      flags.unshift({
+        id: "concurrent",
+        label: "Same-weekend events",
+        detail: concurrent.length + " on this continent"
+      });
+    }
+    return flags;
+  }
+
+  function flagsByEditionKey(eventEditions, allOfEvent, allEditions, tiersEditions) {
+    var history = (allOfEvent || []).slice().sort(function (a, b) {
+      return Number(a.year) - Number(b.year) ||
+        Number(a.month) - Number(b.month);
+    });
+    var out = {};
+    (eventEditions || []).forEach(function (edition) {
+      var idx = -1;
+      for (var i = 0; i < history.length; i += 1) {
+        if (Number(history[i].year) === Number(edition.year) &&
+            Number(history[i].month) === Number(edition.month)) {
+          idx = i;
+          break;
+        }
+      }
+      var prev = idx > 0 ? history[idx - 1] : null;
+      var curFull = idx >= 0 ? history[idx] : edition;
+      var tRow = findTiersRow(tiersEditions, edition.event_id, edition.year, edition.month);
+      var tPrev = prev
+        ? findTiersRow(tiersEditions, prev.event_id, prev.year, prev.month)
+        : null;
+      out[editionKey(edition.year, edition.month)] =
+        editionCauseFlags(curFull, prev, tRow, tPrev, allEditions);
+    });
+    return out;
   }
 
   function sparklinePath(values, w, h, pad) {
@@ -609,14 +707,11 @@
       });
       if (s.avg != null && isFinite(s.avg)) allVals.push(s.avg);
     });
-    var min = allVals.length ? Math.min.apply(null, allVals) : 0;
+    // Always anchor at zero so small swings are not drawn as crashes.
+    var min = 0;
     var max = allVals.length ? Math.max.apply(null, allVals) : 1;
-    if (min === max) {
-      min = Math.max(0, min - 1);
-      max = max + 1;
-    }
-    var yPad = (max - min) * 0.08;
-    min -= yPad;
+    if (max <= 0) max = 1;
+    var yPad = max * 0.08;
     max += yPad;
     var plotW = w - padL - padR;
     var plotH = h - padT - padB;
@@ -648,19 +743,42 @@
           v: v,
           year: p.year,
           i: i,
+          partial: !!p.partial,
           meta: p
         };
         byYear[String(p.year)] = pt;
         cur.push(pt);
       });
       if (cur.length) segs.push(cur);
+      // Split each continuous seg into full + partial tail so the renderer
+      // can dash the open year without inventing geometry.
+      var drawnSegs = [];
+      segs.forEach(function (seg) {
+        if (seg.length === 1) {
+          drawnSegs.push({ pts: seg, partial: !!seg[0].partial });
+          return;
+        }
+        var cut = -1;
+        for (var si = 0; si < seg.length; si++) {
+          if (seg[si].partial) {
+            cut = si;
+            break;
+          }
+        }
+        if (cut <= 0) {
+          drawnSegs.push({ pts: seg, partial: cut === 0 });
+          return;
+        }
+        drawnSegs.push({ pts: seg.slice(0, cut), partial: false });
+        drawnSegs.push({ pts: seg.slice(cut - 1), partial: true });
+      });
       return {
         key: s.key,
         label: s.label,
         color: s.color,
         avg: s.avg,
         avgY: s.avg != null && isFinite(s.avg) ? yAt(s.avg) : null,
-        segs: segs,
+        segs: drawnSegs,
         byYear: byYear,
         points: Object.keys(byYear).map(function (k) { return byYear[k]; })
       };
@@ -685,6 +803,294 @@
     return PALETTE[i % PALETTE.length];
   }
 
+  function emptyDriverParts() {
+    return { ex: 0, nw: 0, rt: 0, gn: 0 };
+  }
+
+  function addParts(target, key, n) {
+    if (!n) return;
+    target[key] = (target[key] || 0) + n;
+  }
+
+  /**
+   * Index editions by year → event_id → { entries, edition, name, sample }.
+   * Uses all editions in geo (not only the range) so Returning can see history.
+   */
+  function eventYearIndex(editions, geoFilter) {
+    var byYear = {};
+    var firstYear = {};
+    (editions || []).forEach(function (e) {
+      if (geoFilter && !matchesGeo(e, geoFilter)) return;
+      var id = e.event_id != null ? String(e.event_id) : null;
+      if (id == null) return;
+      var y = Number(e.year);
+      if (!isFinite(y)) return;
+      if (!byYear[y]) byYear[y] = {};
+      var n = Number(e.competitors);
+      if (!isFinite(n)) n = 0;
+      if (!byYear[y][id]) {
+        byYear[y][id] = {
+          entries: 0,
+          edition: e.edition != null ? Number(e.edition) : null,
+          name: e.name || ("Event " + id),
+          sample: e
+        };
+      }
+      byYear[y][id].entries += n;
+      if (e.edition != null) {
+        var ed = Number(e.edition);
+        if (byYear[y][id].edition == null || ed < byYear[y][id].edition) {
+          byYear[y][id].edition = ed;
+        }
+      }
+      if (firstYear[id] == null || y < firstYear[id]) firstYear[id] = y;
+    });
+    return { byYear: byYear, firstYear: firstYear };
+  }
+
+  /**
+   * Classify entries change between priorYear and year.
+   * mode "yoy" (default): New = first edition in `year`; Returning = ran
+   * earlier, missed priorYear.
+   * mode "period": New = first ever appearance after priorYear; Returning =
+   * existed before priorYear but was absent that year.
+   */
+  function driverPartsBetween(idx, priorYear, year, mode) {
+    var parts = emptyDriverParts();
+    var cur = (idx.byYear[year]) || {};
+    var prev = priorYear != null ? ((idx.byYear[priorYear]) || {}) : {};
+    var firstYear = idx.firstYear || {};
+    var periodMode = mode === "period";
+    Object.keys(cur).forEach(function (id) {
+      var c = cur[id];
+      if (prev[id]) {
+        addParts(parts, "ex", c.entries - prev[id].entries);
+        return;
+      }
+      var first = firstYear[id];
+      var isNew;
+      if (periodMode) {
+        isNew = first == null || first > priorYear;
+      } else {
+        isNew = c.edition === 1 || first === year;
+      }
+      addParts(parts, isNew ? "nw" : "rt", c.entries);
+    });
+    Object.keys(prev).forEach(function (id) {
+      if (!cur[id]) addParts(parts, "gn", -prev[id].entries);
+    });
+    return parts;
+  }
+
+  function partsNet(parts) {
+    return (parts.ex || 0) + (parts.nw || 0) + (parts.rt || 0) + (parts.gn || 0);
+  }
+
+  function periodChange(series) {
+    var rows = (series || []).filter(function (p) {
+      return p && !p.missing && p.entries != null && isFinite(p.entries);
+    });
+    if (!rows.length) {
+      return {
+        startYear: null,
+        endYear: null,
+        start: null,
+        end: null,
+        abs: null,
+        pct: null,
+        isNew: false
+      };
+    }
+    var start = rows[0];
+    var end = rows[rows.length - 1];
+    var abs = end.entries - start.entries;
+    var pct = start.entries ? abs / start.entries : null;
+    // New = no entries in the first calendar year of the requested series range.
+    var rangeStartYear = series && series[0] ? series[0].year : null;
+    var presentInStartYear = rows.some(function (p) {
+      return p.year === rangeStartYear;
+    });
+    return {
+      startYear: start.year,
+      endYear: end.year,
+      start: start.entries,
+      end: end.entries,
+      abs: abs,
+      pct: pct,
+      isNew: !presentInStartYear
+    };
+  }
+
+  function eventsRelevant(series) {
+    var max = 0;
+    (series || []).forEach(function (p) {
+      if (!p || p.missing || p.events == null) return;
+      if (p.events > max) max = p.events;
+    });
+    return max > 2;
+  }
+
+  /**
+   * Active / New / Ended (or paused) event list for the "Events in period" card.
+   * Open/partial end years use status "paused" instead of "ended".
+   */
+  function eventsInPeriod(editions, geoFilter, range, dataThrough) {
+    var from = range && range.from != null ? Number(range.from) : null;
+    var to = range && range.to != null ? Number(range.to) : null;
+    var endPartial = to != null && isPartialYear(to, dataThrough);
+    var byId = {};
+    (editions || []).forEach(function (e) {
+      if (geoFilter && !matchesGeo(e, geoFilter)) return;
+      var id = e.event_id != null ? String(e.event_id) : null;
+      if (id == null) return;
+      var y = Number(e.year);
+      if (from != null && y < from) return;
+      if (to != null && y > to) return;
+      if (!byId[id]) {
+        byId[id] = {
+          key: id,
+          name: e.name || ("Event " + id),
+          firstYear: y,
+          lastYear: y,
+          debutYear: e.edition === 1 ? y : null,
+          sample: e
+        };
+      } else {
+        if (y < byId[id].firstYear) byId[id].firstYear = y;
+        if (y > byId[id].lastYear) byId[id].lastYear = y;
+        if (e.edition === 1) byId[id].debutYear = y;
+        byId[id].name = e.name || byId[id].name;
+      }
+    });
+    var endYear = to;
+    return Object.keys(byId).map(function (id) {
+      var o = byId[id];
+      var status;
+      if (endYear != null && o.lastYear < endYear) {
+        status = endPartial ? "paused" : "ended";
+      } else if (o.debutYear != null && from != null && o.debutYear > from) {
+        status = "new";
+      } else if (o.debutYear != null && from == null) {
+        status = "new";
+      } else {
+        status = "active";
+      }
+      return {
+        key: o.key,
+        name: o.name,
+        status: status,
+        firstYear: o.firstYear,
+        lastYear: o.lastYear,
+        year: status === "new"
+          ? o.debutYear
+          : (status === "ended" || status === "paused" ? o.lastYear : null),
+        sample: o.sample
+      };
+    }).sort(function (a, b) {
+      return String(a.name).localeCompare(String(b.name));
+    });
+  }
+
+  /**
+   * Largest |bucket| across yearly driver rows (for Year-by-year summary).
+   */
+  function yearlyLargestDriver(yearly) {
+    var peak = null;
+    (yearly || []).forEach(function (y) {
+      var parts = y.parts || {};
+      ["ex", "nw", "rt", "gn"].forEach(function (k) {
+        var v = parts[k] || 0;
+        if (!v) return;
+        if (!peak || Math.abs(v) > Math.abs(peak.value)) {
+          peak = {
+            year: y.year,
+            partial: !!y.partial,
+            key: k,
+            value: v,
+            net: y.net
+          };
+        }
+      });
+    });
+    return peak;
+  }
+
+  /**
+   * Build compare key list: focus is separate; cmp holds up to maxKeys others.
+   */
+  function normalizeCompareSelection(focusKey, compareKeys, maxKeys) {
+    var max = maxKeys != null ? Number(maxKeys) : 4;
+    var focus = focusKey != null && focusKey !== "" ? String(focusKey) : null;
+    var cmp = [];
+    (compareKeys || []).forEach(function (k) {
+      var key = String(k);
+      if (!key || (focus && key === focus)) return;
+      if (cmp.indexOf(key) >= 0) return;
+      if (cmp.length < max) cmp.push(key);
+    });
+    var selected = [];
+    if (focus) selected.push(focus);
+    cmp.forEach(function (k) { selected.push(k); });
+    return { focus: focus, compare: cmp, selected: selected };
+  }
+
+  /**
+   * Yearly + whole-period driver breakdown for a geo slice.
+   * @returns {{ yearly: object[], period: object }}
+   */
+  function driverBreakdown(editions, geoFilter, range, dataThrough) {
+    var years = yearsInRange(range && range.from, range && range.to);
+    var idx = eventYearIndex(editions, geoFilter);
+    var yearly = [];
+    for (var i = 1; i < years.length; i++) {
+      var year = years[i];
+      var prior = years[i - 1];
+      var parts = driverPartsBetween(idx, prior, year);
+      yearly.push({
+        year: year,
+        priorYear: prior,
+        partial: isPartialYear(year, dataThrough),
+        parts: parts,
+        net: partsNet(parts)
+      });
+    }
+    var startYear = years[0];
+    var endYear = years[years.length - 1];
+    var periodParts = driverPartsBetween(idx, startYear, endYear, "period");
+    var startMap = idx.byYear[startYear] || {};
+    var endMap = idx.byYear[endYear] || {};
+    function sumMap(m) {
+      return Object.keys(m).reduce(function (s, id) { return s + (m[id].entries || 0); }, 0);
+    }
+    var nExisting = 0;
+    var nNew = 0;
+    var nReturning = 0;
+    Object.keys(endMap).forEach(function (id) {
+      if (startMap[id]) {
+        nExisting += 1;
+        return;
+      }
+      if (idx.firstYear[id] == null || idx.firstYear[id] > startYear) nNew += 1;
+      else nReturning += 1;
+    });
+    return {
+      yearly: yearly,
+      period: {
+        startYear: startYear,
+        endYear: endYear,
+        start: sumMap(startMap),
+        end: sumMap(endMap),
+        parts: periodParts,
+        net: partsNet(periodParts),
+        partial: isPartialYear(endYear, dataThrough),
+        nExisting: nExisting,
+        nNew: nNew,
+        nReturning: nReturning,
+        nGone: Object.keys(startMap).filter(function (id) { return !endMap[id]; }).length
+      }
+    };
+  }
+
   return {
     DYNAMICS_RULES: DYNAMICS_RULES,
     TOTAL_COLOR: TOTAL_COLOR,
@@ -699,6 +1105,12 @@
     filterEditions: filterEditions,
     seriesByYear: seriesByYear,
     periodAverages: periodAverages,
+    periodChange: periodChange,
+    eventsRelevant: eventsRelevant,
+    eventsInPeriod: eventsInPeriod,
+    yearlyLargestDriver: yearlyLargestDriver,
+    normalizeCompareSelection: normalizeCompareSelection,
+    driverBreakdown: driverBreakdown,
     grainKey: grainKey,
     grainLabel: grainLabel,
     naturalGrain: naturalGrain,
@@ -709,6 +1121,10 @@
     concurrentEditions: concurrentEditions,
     divisionCounts: divisionCounts,
     editionFlags: editionFlags,
+    editionCauseFlags: editionCauseFlags,
+    flagsByEditionKey: flagsByEditionKey,
+    editionMonthLabel: editionMonthLabel,
+    editionKey: editionKey,
     findTiersRow: findTiersRow,
     eventEditionSeries: eventEditionSeries,
     sparklinePath: sparklinePath,
