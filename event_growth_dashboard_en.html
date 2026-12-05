@@ -1437,8 +1437,8 @@
   <script src="static/js/wsdc-select.js"></script>
   <script src="static/js/eg_venue_helpers.js?v=20261031-eg"></script>
   <script src="static/js/wsdc_city_venue.js?v=20261114b"></script>
-  <script src="static/js/eg_dynamics.js?v=20261205e"></script>
-  <script src="static/js/eg_dynamics_panel.js?v=20261205e"></script>
+  <script src="static/js/eg_dynamics.js?v=20261205f"></script>
+  <script src="static/js/eg_dynamics_panel.js?v=20261205f"></script>
   <script>
 (function () {
   "use strict";
@@ -1550,11 +1550,38 @@
 
   /** Dynamics is local-only until explicitly published. Use ?dyn=1 to force. */
   function dynamicsLocallyEnabled() {
+    // file:// cannot fetch JSON — treat as disabled and show a serve hint instead.
+    if (location.protocol === "file:") return false;
     var q = new URLSearchParams(location.search);
     if (q.get("dyn") === "1") return true;
     if (q.get("dyn") === "0") return false;
     var h = location.hostname || "";
-    return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "";
+    if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+    // LAN / .local hostnames used for local preview.
+    if (/\.local$/i.test(h)) return true;
+    var m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
+    if (m) {
+      var a = Number(m[1]);
+      var b = Number(m[2]);
+      if (a === 10) return true;
+      if (a === 192 && b === 168) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+    }
+    return false;
+  }
+
+  function showServeHint(detail) {
+    var list = document.getElementById("regionList");
+    if (!list) return;
+    var isFile = location.protocol === "file:";
+    list.innerHTML =
+      '<div class="empty">' +
+      (isFile
+        ? "This page was opened as a file, so data cannot load. From the repo root run:<br>" +
+          "<code>python3 -m http.server 8767</code><br>" +
+          "then open <code>http://127.0.0.1:8767/event_growth_dashboard_en.html</code>."
+        : ("Could not load data: " + esc(detail || "unknown error"))) +
+      "</div>";
   }
 
   var EMPTY_FC = { type: "FeatureCollection", features: [] };
@@ -6135,12 +6162,12 @@
       }
     })
     .catch(function (err) {
-      var list = document.getElementById("regionList");
-      if (list) {
-        list.innerHTML =
-          '<div class="empty">Could not load data: ' + esc(err.message) + "</div>";
-      }
+      showServeHint(err && err.message);
     });
+
+  if (location.protocol === "file:") {
+    showServeHint("file protocol");
+  }
 })();
   </script>
 </body>
