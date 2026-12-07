@@ -1319,7 +1319,7 @@
     Click a pill to show only those events; All shows the whole area.
   </div>
   <div class="eg-tip-pop" id="kpiTipPop" role="tooltip" hidden>
-    All: area totals, this year vs last year (YTD if the year is still open: closed months full, open month matched events only).
+    All: area totals, this year vs last year (YTD while the selected year matches data through — including December: closed months full, open month matched events only).
     Growing / Declining / Stable: Competitors and Avg / event compare those events to their own previous editions.
     New: Competitors and Avg are totals for new editions in the selected year (no vs-previous comparison) —
     including debuts, returns after a multi-year gap, and renamed or relocated series.
@@ -1379,9 +1379,9 @@
         <details class="method-sec">
           <summary>YTD vs YoY</summary>
           <div class="method-sec__body">
-            <p>When the selected year is still open (it matches <em>data through</em> and the month is before December), both years use <strong>year-to-date</strong>: closed months (January through the month before <em>data through</em>) are compared in full on both sides.</p>
-            <p>The <em>open</em> month (the <em>data through</em> month, while <em>as of</em> is still inside that month) is matched-pair only: current counts every published edition in that month; prior counts only the previous-year editions of those same events (<code>event_id</code>, allowing ±1 calendar month for WSDC date flex). Other prior-year events in that month are held out until the month closes.</p>
-            <p>Once <em>as of</em> moves past that month (or <em>data through</em> advances), the month is treated as closed — full prior sum — and missing series can show as Absent. Finished years compare full calendar years — <strong>YoY</strong>. The side panel always says which mode is active.</p>
+            <p>When the selected year is still open (it matches <em>data through</em>, including December), both years use <strong>year-to-date</strong>: closed months (January through the month before <em>data through</em>) are compared in full on both sides.</p>
+            <p>The <em>open</em> month (the <em>data through</em> month, while <em>as of</em> is still inside that month) is matched-pair only: current counts every published edition in that month; prior counts only the previous-year editions of those same events (<code>event_id</code>, allowing ±1 calendar month for WSDC date flex). Other prior-year events in that month are held out until the month closes — so early December does not compare against a full prior December.</p>
+            <p>Once <em>as of</em> moves past that month (or <em>data through</em> advances), the month is treated as closed — full prior sum — and missing series can show as Absent. Finished years (selected year earlier than <em>data through</em>) compare full calendar years — <strong>YoY</strong>. The side panel always says which mode is active.</p>
           </div>
         </details>
         <details class="method-sec">
@@ -2545,9 +2545,12 @@
     var asOfYear = asOfParts ? Number(asOfParts[0]) : null;
     var asOfMonth = asOfParts ? Number(asOfParts[1]) : null;
 
+    // Open year (including December) → matched YTD. Do not force YoY in Dec:
+    // early-month data_through=YYYY-12 would otherwise compare a partial Dec
+    // against the full prior December.
     var mode = "yoy";
     if (year != null && throughYear != null && year === throughYear &&
-        throughMonth != null && throughMonth < 12) {
+        throughMonth != null) {
       mode = "ytd";
     }
 
