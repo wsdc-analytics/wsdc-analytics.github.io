@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="static/css/ui-primitives.css">
   <link rel="stylesheet" href="static/css/site-chrome.css?v=20261106d">
   <link rel="stylesheet" href="static/css/dashboard-shell.css">
-  <link rel="stylesheet" href="static/css/eg-dynamics.css?v=20261205e">
+  <link rel="stylesheet" href="static/css/eg-dynamics.css?v=20261205g">
   <link rel="stylesheet" href="static/vendor/maplibre/maplibre-gl.css">
   <script src="static/js/analytics.js" defer></script>
   <meta property="og:type" content="website">
@@ -1343,11 +1343,14 @@
 
   <div class="dyn-layer" id="dynLayer" hidden aria-hidden="true">
     <div class="dyn-layer__backdrop" id="dynLayerBackdrop"></div>
-    <div class="dyn-island" id="dynIsland" role="dialog" aria-modal="true" aria-labelledby="dynTitle">
+    <div class="dyn-island" id="dynIsland" role="dialog" aria-modal="true" aria-labelledby="dynCrumb">
       <div class="dyn-island__head">
-        <h2 id="dynTitle">Dynamics</h2>
         <nav class="dyn-island__crumb" id="dynCrumb" aria-label="Dynamics geography"></nav>
         <div class="dyn-island__controls" id="dynHeadControls"></div>
+        <div class="dyn-seg dyn-top-mode" role="group" aria-label="Top panel" id="dynTopMode" hidden>
+          <button type="button" data-dyn-top="kpi" aria-pressed="true">KPI</button>
+          <button type="button" data-dyn-top="drivers" aria-pressed="false">What changed</button>
+        </div>
         <button type="button" class="dyn-island__close" id="dynCloseBtn">Close</button>
       </div>
       <div class="dyn-island__body" id="dynBody"></div>
@@ -1437,8 +1440,8 @@
   <script src="static/js/wsdc-select.js"></script>
   <script src="static/js/eg_venue_helpers.js?v=20261031-eg"></script>
   <script src="static/js/wsdc_city_venue.js?v=20261114b"></script>
-  <script src="static/js/eg_dynamics.js?v=20261205f"></script>
-  <script src="static/js/eg_dynamics_panel.js?v=20261205f"></script>
+  <script src="static/js/eg_dynamics.js?v=20261205g"></script>
+  <script src="static/js/eg_dynamics_panel.js?v=20261205g"></script>
   <script>
 (function () {
   "use strict";
@@ -1542,6 +1545,7 @@
     dynSort: "change",
     dynSortDir: -1,
     dynSparkMetric: "entries",
+    dynTopMode: "kpi",
     dynEventId: null,
     dynEditionKey: null,
     dynRole: "Leader",
@@ -1552,6 +1556,11 @@
   function dynamicsLocallyEnabled() {
     // file:// cannot fetch JSON — treat as disabled and show a serve hint instead.
     if (location.protocol === "file:") return false;
+    // Desktop only for now — mobile layout is not ready for L2.
+    if (typeof isMobileListUi === "function" && isMobileListUi()) return false;
+    if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) {
+      return false;
+    }
     var q = new URLSearchParams(location.search);
     if (q.get("dyn") === "1") return true;
     if (q.get("dyn") === "0") return false;
@@ -6047,9 +6056,25 @@
     document.getElementById("methodIslandClose").addEventListener("click", closeMethod);
     document.getElementById("methodLayerBackdrop").addEventListener("click", closeMethod);
     var dynBtn = document.getElementById("dynOpenBtn");
-    if (dynBtn && dynamicsLocallyEnabled()) {
-      dynBtn.hidden = false;
+    function syncDynamicsAvailability() {
+      if (!dynBtn) return;
+      if (dynamicsLocallyEnabled()) {
+        dynBtn.hidden = false;
+        dynBtn.removeAttribute("aria-hidden");
+      } else {
+        dynBtn.hidden = true;
+        dynBtn.setAttribute("aria-hidden", "true");
+        if (state.dynOpen && window.EGDynamicsPanel) {
+          EGDynamicsPanel.close(dynHost());
+        }
+        state.dynOpen = false;
+      }
+    }
+    syncDynamicsAvailability();
+    if (dynBtn && !dynBtn.getAttribute("data-dyn-click")) {
+      dynBtn.setAttribute("data-dyn-click", "1");
       dynBtn.addEventListener("click", function () {
+        if (!dynamicsLocallyEnabled()) return;
         if (state.dynOpen) EGDynamicsPanel.close(dynHost());
         else {
           closeMethod();
@@ -6057,11 +6082,10 @@
           EGDynamicsPanel.open(dynHost());
         }
       });
-    } else if (dynBtn) {
-      dynBtn.hidden = true;
-      dynBtn.setAttribute("aria-hidden", "true");
-      state.dynOpen = false;
     }
+    window.addEventListener("resize", function () {
+      syncDynamicsAvailability();
+    });
     document.getElementById("dynCloseBtn").addEventListener("click", function () {
       EGDynamicsPanel.close(dynHost());
     });

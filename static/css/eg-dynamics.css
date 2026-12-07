@@ -34,7 +34,8 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(980px, calc(100vw - 24px));
+  width: min(1040px, calc(100vw - 24px));
+  height: min(92vh, 900px);
   max-height: min(92vh, 900px);
   display: flex;
   flex-direction: column;
@@ -54,20 +55,18 @@
   border-bottom: 1px solid #eef2f7;
   background: #fff;
 }
-.dyn-island__head h2 {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--wsdc-color-text-strong, #0b1221);
-}
 .dyn-island__crumb {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   align-items: center;
-  font-size: 12px;
+  font-size: 13px;
   color: #64748b;
   min-width: 0;
-  flex: 1 1 140px;
+  flex: 1 1 180px;
+}
+.dyn-top-mode {
+  margin-left: 0;
 }
 .dyn-island__crumb button {
   border: 0;
@@ -136,9 +135,50 @@
 .dyn-island__body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
-  padding: 12px 14px 16px;
+  overflow: hidden;
+  padding: 12px 14px 12px;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dyn-top {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: 46%;
+  overflow: auto;
+}
+.dyn-table-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dyn-table-toolbar {
+  flex: 0 0 auto;
+}
+.dyn-table-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.dyn-driver-hit {
+  cursor: pointer;
+}
+.dyn-float-tip__net {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #e5e7eb;
+  font-weight: 600;
+}
+
+/* Desktop-only for now. */
+@media (max-width: 900px) {
+  #dynOpenBtn,
+  .dyn-layer {
+    display: none !important;
+  }
 }
 
 .dyn-kpis {
@@ -330,6 +370,12 @@
 .dyn-table-wrap {
   overflow: auto;
   max-height: min(42vh, 360px);
+}
+.dyn-table-pane .dyn-table th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
 }
 .dyn-table {
   width: 100%;

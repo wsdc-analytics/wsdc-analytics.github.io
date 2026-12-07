@@ -727,17 +727,29 @@
     }).join("");
     return '<div class="dyn-drivers">' +
       '<div class="dyn-drivers__head">' +
-      '<div class="dyn-drivers__title">What changed the total' +
-      (focusKeyOf(host) ? (" · " + esc(scopeName)) : "") + "</div>" +
+      '<p class="dyn-drivers__summary">' + summary + "</p>" +
       '<div class="dyn-seg" role="group" aria-label="Drivers view">' +
       '<button type="button" data-dyn-dview="years" aria-pressed="' +
       (view === "years" ? "true" : "false") + '">Year by year</button>' +
       '<button type="button" data-dyn-dview="period" aria-pressed="' +
       (view === "period" ? "true" : "false") + '">Whole period</button>' +
       "</div></div>" +
-      '<p class="dyn-drivers__summary">' + summary + "</p>" +
       chart +
       '<div class="dyn-drivers__legend">' + legend + "</div></div>";
+  }
+
+  function driverPartsTip(parts, net, title) {
+    var rows = ["ex", "nw", "rt", "gn"].map(function (k) {
+      var v = (parts && parts[k]) || 0;
+      if (!v) return "";
+      return '<div class="dyn-float-tip__row">' +
+        '<i class="dyn-chart__swatch" style="background:' + DRIVER_COLORS[k] + '"></i>' +
+        "<span>" + esc(DRIVER_LABELS[k]) + "</span>" +
+        "<strong>" + esc(fmtSigned(v)) + "</strong></div>";
+    }).join("");
+    return '<div class="dyn-float-tip__y">' + esc(title || "") + "</div>" + rows +
+      '<div class="dyn-float-tip__row dyn-float-tip__net"><span>Net</span><strong>' +
+      esc(fmtSigned(net)) + "</strong></div>";
   }
 
   function yearlyDriversSvg(yearly) {
@@ -745,7 +757,7 @@
     var H = 220;
     var left = 48;
     var right = 12;
-    var top = 16;
+    var top = 20;
     var bottom = 28;
     var ext = 1;
     yearly.forEach(function (y) {
@@ -783,6 +795,18 @@
       var pos = 0;
       var neg = 0;
       var net = y.net || 0;
+      var yearTip = driverPartsTip(
+        y.parts,
+        net,
+        String(y.year) + (y.partial ? " YTD" : "") + " vs " + String(y.priorYear)
+      );
+      // Column hit behind segments — full year breakdown.
+      parts.push(
+        '<rect class="dyn-driver-hit dyn-driver-hit--year" data-tip-enc="' +
+        encodeURIComponent(yearTip) + '" x="' + (left + band * i).toFixed(1) +
+        '" width="' + band.toFixed(1) + '" y="' + top + '" height="' +
+        (H - top - bottom) + '" fill="transparent"/>'
+      );
       ["ex", "nw", "rt", "gn"].forEach(function (k) {
         var v = (y.parts && y.parts[k]) || 0;
         if (!v) return;
@@ -797,17 +821,31 @@
           b = neg + v;
           neg = b;
         }
+        var segTip = '<div class="dyn-float-tip__y">' +
+          esc(String(y.year) + (y.partial ? " YTD" : "")) + "</div>" +
+          '<div class="dyn-float-tip__row">' +
+          '<i class="dyn-chart__swatch" style="background:' + DRIVER_COLORS[k] + '"></i>' +
+          "<span>" + esc(DRIVER_LABELS[k]) + "</span>" +
+          "<strong>" + esc(fmtSigned(v)) + "</strong></div>" +
+          '<div class="dyn-float-tip__row"><span>Year net</span><strong>' +
+          esc(fmtSigned(net)) + "</strong></div>";
         parts.push(
-          '<rect x="' + cx.toFixed(1) + '" width="' + bw.toFixed(1) +
-          '" y="' + Math.min(yAt(a), yAt(b)).toFixed(1) +
+          '<rect class="dyn-driver-hit" data-tip-enc="' +
+          encodeURIComponent(segTip) + '" x="' + cx.toFixed(1) + '" width="' +
+          bw.toFixed(1) + '" y="' + Math.min(yAt(a), yAt(b)).toFixed(1) +
           '" height="' + Math.max(1, Math.abs(yAt(a) - yAt(b))).toFixed(1) +
           '" fill="' + DRIVER_COLORS[k] + '"/>'
         );
       });
+      // Net label at the net value (not the top of the positive stack).
       if (Object.keys(y.parts || {}).length) {
+        var ny = yAt(net);
         parts.push(
+          '<line x1="' + cx.toFixed(1) + '" x2="' + (cx + bw).toFixed(1) +
+          '" y1="' + ny.toFixed(1) + '" y2="' + ny.toFixed(1) +
+          '" stroke="#0b1221" stroke-width="1.5"/>' +
           '<text x="' + (cx + bw / 2).toFixed(1) + '" y="' +
-          ((net >= 0 ? yAt(pos) : yAt(neg)) + (net >= 0 ? -6 : 14)).toFixed(1) +
+          (ny + (net >= 0 ? -6 : 12)).toFixed(1) +
           '" text-anchor="middle" font-size="11" font-weight="600" fill="#0b1221">' +
           esc(fmtSigned(net)) + "</text>"
         );
@@ -861,7 +899,8 @@
         cx: left + band * i + (band - bw) / 2,
         top: yAt(Math.max(y0, y1)),
         bot: yAt(Math.min(y0, y1)),
-        end: yAt(run)
+        end: yAt(run),
+        after: run
       };
     });
     var parts = [
@@ -871,8 +910,23 @@
     bars.forEach(function (b, i) {
       var color = b.s.total != null ? "#64748b" : DRIVER_COLORS[b.s.k];
       var lab = b.s.total != null ? fmtN(b.s.total) : fmtSigned(b.s.d);
+      var tip;
+      if (b.s.total != null) {
+        tip = '<div class="dyn-float-tip__y">' + esc(b.s.label) + "</div>" +
+          '<div class="dyn-float-tip__row"><span>Entries</span><strong>' +
+          esc(fmtN(b.s.total)) + "</strong></div>";
+      } else {
+        tip = '<div class="dyn-float-tip__y">' + esc(b.s.label) + "</div>" +
+          '<div class="dyn-float-tip__row">' +
+          '<i class="dyn-chart__swatch" style="background:' + color + '"></i>' +
+          "<span>" + esc(DRIVER_LABELS[b.s.k] || b.s.label) + "</span>" +
+          "<strong>" + esc(fmtSigned(b.s.d)) + "</strong></div>" +
+          '<div class="dyn-float-tip__row"><span>Running total</span><strong>' +
+          esc(fmtN(b.after)) + "</strong></div>";
+      }
       parts.push(
-        '<rect x="' + b.cx.toFixed(1) + '" width="' + bw.toFixed(1) +
+        '<rect class="dyn-driver-hit" data-tip-enc="' + encodeURIComponent(tip) +
+        '" x="' + b.cx.toFixed(1) + '" width="' + bw.toFixed(1) +
         '" y="' + b.top.toFixed(1) + '" height="' +
         Math.max(1, b.bot - b.top).toFixed(1) + '" rx="2" fill="' + color + '"/>' +
         '<text x="' + (b.cx + bw / 2).toFixed(1) + '" y="' + (b.top - 6).toFixed(1) +
@@ -914,11 +968,11 @@
   function sparkSelectHtml(host) {
     var cur = sparkMetricOf(host);
     var opts = [
-      { id: "entries", label: "Trend: Entries" },
-      { id: "events", label: "Trend: Events" },
-      { id: "entriesPerEvent", label: "Trend: Entries / event" }
+      { id: "entries", label: "Entries" },
+      { id: "events", label: "Events" },
+      { id: "entriesPerEvent", label: "Entries / event" }
     ];
-    return '<select id="dynSparkMetric" class="wsdc-select" aria-label="Trend metric">' +
+    return '<select id="dynSparkMetric" class="wsdc-select eg-metric-select" aria-label="Trend metric">' +
       opts.map(function (o) {
         return '<option value="' + o.id + '"' +
           (o.id === cur ? " selected" : "") + ">" + esc(o.label) + "</option>";
@@ -984,13 +1038,12 @@
     }
 
     var toolbar =
-      '<div class="dyn-table-head">' +
-      '<div class="dyn-table-head__grain">' +
+      '<div class="region-list-head dyn-table-toolbar">' +
+      '<div class="region-list-head__geo">' +
       grainSelectInline(host) +
-      "</div>" +
-      '<div class="dyn-table-head__spark">' +
-      sparkSelectHtml(host) +
-      "</div></div>";
+      '<div class="region-list-head__metric-cluster">' +
+      '<div class="region-list-head__metric">' + sparkSelectHtml(host) + "</div>" +
+      "</div></div></div>";
 
     var head =
       "<thead><tr>" +
@@ -1074,8 +1127,9 @@
     var body = rowHtml({ averages: totalAv, change: totalChange }, true) +
       rows.map(function (r) { return rowHtml(r, false); }).join("");
 
-    return '<div class="dyn-table-wrap">' + toolbar +
-      '<table class="dyn-table">' + head + "<tbody>" + body + "</tbody></table>" +
+    return '<div class="dyn-table-pane">' + toolbar +
+      '<div class="dyn-table-scroll"><table class="dyn-table">' + head +
+      "<tbody>" + body + "</tbody></table></div>" +
       '<p class="dyn-compare-hint dyn-muted">Click a name to focus · + compare (max ' +
       COMPARE_MAX + ") · → drill in. What drove it details are in the hover tip.</p></div>";
   }
@@ -1090,16 +1144,17 @@
       s.dynGrain = grain;
     }
     if (allowed.length <= 1) {
-      return '<span class="dyn-muted">' +
-        esc(GRAIN_LABELS[allowed[0] || "event"] || "Events") + "</span>";
+      return '<div class="region-list-head__title">' +
+        esc(GRAIN_LABELS[allowed[0] || "event"] || "Events") + "</div>";
     }
-    return '<select id="dynGrain" class="wsdc-select eg-grain-select" aria-label="Breakdown">' +
+    return '<div class="region-list-head__grain">' +
+      '<select id="dynGrain" class="wsdc-select eg-grain-select" aria-label="Breakdown">' +
       allowed.map(function (g) {
         return '<option value="' + g + '"' +
           (g === grain ? " selected" : "") + ">" +
           esc(GRAIN_LABELS[g] || g) + "</option>";
       }).join("") +
-      "</select>";
+      "</select></div>";
   }
 
   function renderGeoView(host) {
@@ -1132,40 +1187,45 @@
     var focusRow = focus ? findRow(bd, focus) : null;
     var focusSeries = focusRow ? focusRow.series : bd.total;
     var showEventsChart = compare || EG.eventsRelevant(focusSeries);
-    var cards = '<div class="dyn-charts is-geo">' +
-      metricCard(host, bd, years, metricMeta("entries"), seriesList, scopeName, compare) +
-      (showEventsChart
-        ? metricCard(host, bd, years, metricMeta("events"), seriesList, scopeName, compare)
-        : eventsInPeriodCard(
-          host,
-          EG.eventsInPeriod(
-            host.editions(),
-            focusRow
-              ? (grain === "city"
-                ? { city: focusRow.sample && focusRow.sample.city, country: focusRow.sample && focusRow.sample.country, state: focusRow.sample && focusRow.sample.state }
-                : grain === "event"
-                  ? { event_id: focusRow.key }
-                  : geo)
-              : geo,
-            range,
-            through
-          ),
-          scopeName
-        )) +
-      metricCard(host, bd, years, metricMeta("entriesPerEvent"), seriesList, scopeName, compare) +
-      "</div>";
-
-    var drivers = "";
-    if (!compare) {
-      var d = focusRow && focusRow.drivers
-        ? focusRow.drivers
-        : EG.driverBreakdown(host.editions(), geo, range, through);
-      drivers = driversBlockHtml(host, d, scopeName);
+    var topMode = host.state.dynTopMode === "drivers" ? "drivers" : "kpi";
+    var topHtml;
+    if (topMode === "drivers") {
+      if (compare) {
+        topHtml = '<p class="dyn-muted dyn-drivers-hidden">Compare mode: reset selection to see what changed.</p>';
+      } else {
+        var d = focusRow && focusRow.drivers
+          ? focusRow.drivers
+          : EG.driverBreakdown(host.editions(), geo, range, through);
+        topHtml = driversBlockHtml(host, d, scopeName);
+      }
     } else {
-      drivers = '<p class="dyn-muted dyn-drivers-hidden">Compare mode: hide compare lines to see what changed for the focused row.</p>';
+      topHtml = '<div class="dyn-charts is-geo">' +
+        metricCard(host, bd, years, metricMeta("entries"), seriesList, scopeName, compare) +
+        (showEventsChart
+          ? metricCard(host, bd, years, metricMeta("events"), seriesList, scopeName, compare)
+          : eventsInPeriodCard(
+            host,
+            EG.eventsInPeriod(
+              host.editions(),
+              focusRow
+                ? (grain === "city"
+                  ? { city: focusRow.sample && focusRow.sample.city, country: focusRow.sample && focusRow.sample.country, state: focusRow.sample && focusRow.sample.state }
+                  : grain === "event"
+                    ? { event_id: focusRow.key }
+                    : geo)
+                : geo,
+              range,
+              through
+            ),
+            scopeName
+          )) +
+        metricCard(host, bd, years, metricMeta("entriesPerEvent"), seriesList, scopeName, compare) +
+        "</div>";
     }
 
-    return chipsHtml(host, bd) + cards + drivers + tableHtml(host, bd, grain);
+    return chipsHtml(host, bd) +
+      '<div class="dyn-top">' + topHtml + "</div>" +
+      tableHtml(host, bd, grain);
   }
 
   function eventKpiCard(host, series, scopeName) {
@@ -1630,6 +1690,29 @@
         host.render();
       });
     });
+    if (!rootEl.getAttribute("data-dyn-top-wired")) {
+      rootEl.setAttribute("data-dyn-top-wired", "1");
+      rootEl.addEventListener("click", function (ev) {
+        var t = ev.target && ev.target.closest && ev.target.closest("[data-dyn-top]");
+        if (!t || !rootEl.contains(t)) return;
+        host.state.dynTopMode = t.getAttribute("data-dyn-top") === "drivers"
+          ? "drivers"
+          : "kpi";
+        host.render();
+      });
+    }
+    rootEl.querySelectorAll("[data-tip-enc]").forEach(function (el) {
+      el.addEventListener("mousemove", function (ev) {
+        var enc = el.getAttribute("data-tip-enc") || "";
+        var html = "";
+        try { html = decodeURIComponent(enc); } catch (err) { html = ""; }
+        if (!html) return;
+        showFloatTip(body, html, ev.clientX, ev.clientY);
+      });
+      el.addEventListener("mouseleave", function () {
+        hideFloatTip(body);
+      });
+    });
     rootEl.querySelectorAll("[data-dyn-sort]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var id = btn.getAttribute("data-dyn-sort");
@@ -1721,18 +1804,32 @@
     });
   }
 
+  function syncTopModeButtons(host) {
+    var mode = host.state.dynTopMode === "drivers" ? "drivers" : "kpi";
+    var wrap = document.getElementById("dynTopMode");
+    if (!wrap) return;
+    // Geo view only — hide on event/edition cards.
+    var geo = host.state.dynEventId == null && !host.state.dynEditionKey;
+    wrap.hidden = !geo;
+    wrap.querySelectorAll("[data-dyn-top]").forEach(function (btn) {
+      btn.setAttribute(
+        "aria-pressed",
+        btn.getAttribute("data-dyn-top") === mode ? "true" : "false"
+      );
+    });
+  }
+
   function render(host) {
     var layer = document.getElementById("dynLayer");
     var body = document.getElementById("dynBody");
     var crumb = document.getElementById("dynCrumb");
-    var title = document.getElementById("dynTitle");
     var headControls = document.getElementById("dynHeadControls");
     if (!layer || !body || !host.state.dynOpen) return;
-    if (title) title.textContent = "Dynamics · " + scopeTitle(host);
     if (crumb) crumb.innerHTML = crumbHtml(host);
     if (headControls) {
       headControls.innerHTML = headControlsHtml(host);
     }
+    syncTopModeButtons(host);
     body.innerHTML = renderBody(host);
     if (window.WsdcSelect) WsdcSelect.enhanceAll(layer);
     wire(host, layer);
