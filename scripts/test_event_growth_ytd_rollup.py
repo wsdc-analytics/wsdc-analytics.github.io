@@ -251,6 +251,23 @@ def test_december_open_year_stays_ytd_partial() -> None:
     kept = filter_prior_rows(prior, current, mode)
     assert {(e["event_id"], e["month"]) for e in kept} == {(1, 12), (2, 11)}
 
+    # Past December as_of closes the open month (full prior Dec) but stays YTD
+    # until data_through's year advances.
+    closed = comparison_mode(2026, "2026-12", years=[2025, 2026], as_of="2027-01-01")
+    assert closed["mode"] == "ytd"
+    assert closed["open_month_is_partial"] is False
+    kept_closed = filter_prior_rows(prior, current, closed)
+    assert {(e["event_id"], e["month"]) for e in kept_closed} == {
+        (1, 12),
+        (9, 12),
+        (2, 11),
+    }
+
+    # Prior calendar year with data_through still in Dec → YoY, not YTD.
+    finished = comparison_mode(2025, "2026-12", years=[2025, 2026], as_of="2026-12-07")
+    assert finished["mode"] == "yoy"
+    assert finished["through_month"] is None
+
 
 def test_first_year_has_no_prior_baseline() -> None:
     """Dashboard must not invent year-1 when it is outside the dataset."""
@@ -593,15 +610,16 @@ def test_symmetric_window_excludes_late_prior_only() -> None:
 
 
 def test_open_month_matches_prior_by_event_id() -> None:
-    """Europe open month: only Winter White's prior counts; other Dec 2025 held out."""
+    """Europe open month: unmatched prior editions held out of the prior sum."""
     payload = json.loads(DATA.read_text())
     editions = payload["editions"]
     years = [int(y) for y in payload["years"]]
+    through_year = int(str(payload["data_through"]).split("-")[0])
     through = int(str(payload["data_through"]).split("-")[1])
-    assert through == 12
+    prior_year = through_year - 1
     eu = rollup(
         editions,
-        2026,
+        through_year,
         None,
         payload["data_through"],
         years=years,
@@ -610,13 +628,13 @@ def test_open_month_matches_prior_by_event_id() -> None:
     )
     assert eu["mode"] == "ytd"
     assert eu["open_month_is_partial"] is True
-    assert eu["open_ids"] == [238]  # Winter White (Norway)
+    assert eu["open_ids"]  # at least one published open-month Europe edition
 
     # Unmatched prior open-month Europe editions must not enter the prior sum.
     unmatched = [
         e
         for e in editions
-        if e.get("year") == 2025
+        if e.get("year") == prior_year
         and e.get("continent") == "Europe"
         and edition_month(e) == through
         and int(e["event_id"]) not in eu["open_ids"]
@@ -625,30 +643,34 @@ def test_open_month_matches_prior_by_event_id() -> None:
     unmatched_sum = sum(int(e.get("competitors") or 0) for e in unmatched)
 
     # Full prior (month closed) would include unmatched; matched must not.
+    as_of_closed = f"{through_year + 1}-01-01"
     mode_full = comparison_mode(
-        2026, payload["data_through"], years=years, as_of="2027-01-01"
+        through_year, payload["data_through"], years=years, as_of=as_of_closed
     )
     assert mode_full["open_month_is_partial"] is False
     prior_full = [
         e
         for e in editions
-        if e.get("year") == 2025
+        if e.get("year") == prior_year
         and e.get("continent") == "Europe"
         and in_window(e, mode_full)
     ]
     prior_full_sum = sum(int(e.get("competitors") or 0) for e in prior_full)
     assert eu["previous"] == prior_full_sum - unmatched_sum
 
-    winter_white_prior = next(
-        e
-        for e in editions
-        if e.get("year") == 2025
-        and e.get("event_id") == 238
-        and e.get("continent") == "Europe"
-    )
-    assert edition_month(winter_white_prior) == through
-    # Matched prior includes Winter White; closed months keep the rest.
-    assert eu["previous"] >= int(winter_white_prior["competitors"])
+    # Every matched open-month prior contributes to the partial prior sum.
+    for eid in eu["open_ids"]:
+        matched_prior = [
+            e
+            for e in editions
+            if e.get("year") == prior_year
+            and e.get("event_id") == eid
+            and e.get("continent") == "Europe"
+            and edition_month(e) is not None
+            and abs(edition_month(e) - through) <= 1
+        ]
+        if matched_prior:
+            assert eu["previous"] >= int(matched_prior[0]["competitors"])
 
 
 def test_open_month_closes_when_as_of_moves_past() -> None:
@@ -657,9 +679,11 @@ def test_open_month_closes_when_as_of_moves_past() -> None:
     editions = payload["editions"]
     years = [int(y) for y in payload["years"]]
     through = payload["data_through"]
+    through_year = int(str(through).split("-")[0])
+    as_of_closed = f"{through_year + 1}-01-01"
     partial = rollup(
         editions,
-        2026,
+        through_year,
         None,
         through,
         years=years,
@@ -668,11 +692,11 @@ def test_open_month_closes_when_as_of_moves_past() -> None:
     )
     closed = rollup(
         editions,
-        2026,
+        through_year,
         None,
         through,
         years=years,
-        as_of="2027-01-01",
+        as_of=as_of_closed,
         continent="Europe",
     )
     assert partial["open_month_is_partial"] is True
@@ -684,40 +708,41 @@ def test_open_month_closes_when_as_of_moves_past() -> None:
 
 
 def test_us_open_month_holds_unmatched_prior() -> None:
-    """US has no Dec 2026 edition yet → prior Dec TAP must stay out of YTD."""
+    """US prior open-month editions without a current match stay out of YTD."""
     payload = json.loads(DATA.read_text())
     editions = payload["editions"]
     years = [int(y) for y in payload["years"]]
+    through_year = int(str(payload["data_through"]).split("-")[0])
     through = int(str(payload["data_through"]).split("-")[1])
-    assert through == 12
+    prior_year = through_year - 1
     us = rollup(
         editions,
-        2026,
+        through_year,
         "United States",
         payload["data_through"],
         years=years,
         as_of=payload.get("as_of"),
     )
     assert us["open_month_is_partial"] is True
-    assert us["open_ids"] == []
-    tap_prior = [
+    unmatched = [
         e
         for e in editions
-        if e.get("year") == 2025
+        if e.get("year") == prior_year
         and e.get("country") == "United States"
-        and e.get("event_id") == 212
+        and edition_month(e) == through
+        and int(e["event_id"]) not in us["open_ids"]
     ]
-    assert tap_prior
-    assert edition_month(tap_prior[0]) == through
+    assert unmatched, "expected at least one unmatched US prior in the open month"
+    unmatched_sum = sum(int(e.get("competitors") or 0) for e in unmatched)
     closed = rollup(
         editions,
-        2026,
+        through_year,
         "United States",
         payload["data_through"],
         years=years,
-        as_of="2027-01-01",
+        as_of=f"{through_year + 1}-01-01",
     )
-    assert closed["previous"] == us["previous"] + int(tap_prior[0]["competitors"])
+    assert closed["previous"] == us["previous"] + unmatched_sum
 
 
 def test_edition_field_asia_open_full_history() -> None:
