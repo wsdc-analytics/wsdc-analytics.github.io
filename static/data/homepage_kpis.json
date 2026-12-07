@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-04",
-  "as_of": "2026-12-04",
-  "data_through": "2026-11-30",
+  "generated_at": "2026-12-07",
+  "as_of": "2026-12-07",
+  "data_through": "2026-12-31",
   "source_dir": "/home/runner/work/wsdc-data-pipeline/wsdc-data-pipeline/data",
   "methodology": {
     "events_total": "count of occurred WSDC editions in event_editions.csv (result_rows > 0 or event_occurred); one row per event year/month that awarded points",
@@ -17,54 +17,54 @@
     "year_note": "Year increment uses WSDC event_year (not calendar end_date year), so late-December New Year events count toward the new year. Events = distinct event_name in results for that event_year; points = sum for those events; dancers = new dancers whose first points were at an event_year in this year."
   },
   "totals": {
-    "events": 2714,
-    "points": 742460.0,
-    "dancers": 28106
+    "events": 2715,
+    "points": 742997.0,
+    "dancers": 28128
   },
   "comparisons": {
     "week": {
       "label": "Week",
       "period": {
-        "start": "2026-11-23",
-        "end": "2026-11-29",
-        "since_previous_ended": "2026-10-31",
-        "iso_week": "2026-W48",
+        "start": "2026-11-30",
+        "end": "2026-12-06",
+        "since_previous_ended": "2026-11-30",
+        "iso_week": "2026-W49",
         "bucket": "edition_start_date",
-        "event_names": "CASH Bash, The Open Swing Dance Championships"
+        "event_names": "Winter White"
       },
       "increment": {
-        "events": 2,
-        "points": 828.0,
-        "dancers": 6
+        "events": 1,
+        "points": 537.0,
+        "dancers": 21
       }
     },
     "month": {
       "label": "Month",
       "period": {
         "start": "2026-12-01",
-        "end": "2026-12-04",
+        "end": "2026-12-07",
         "since_previous_ended": "2026-11-30",
         "bucket": "edition_start_date",
-        "event_names": ""
+        "event_names": "Winter White"
       },
       "increment": {
-        "events": 0,
-        "points": 0.0,
-        "dancers": 0
+        "events": 1,
+        "points": 537.0,
+        "dancers": 21
       }
     },
     "year": {
       "label": "Year",
       "period": {
         "start": "2026-01-01",
-        "end": "2026-12-04",
+        "end": "2026-12-07",
         "since_previous_ended": "2025-12-31",
         "bucket": "event_year"
       },
       "increment": {
-        "events": 175,
-        "points": 72544.0,
-        "dancers": 2333
+        "events": 176,
+        "points": 73081.0,
+        "dancers": 2355
       }
     }
   }

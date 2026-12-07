@@ -1,7 +1,7 @@
 {
-  "as_of": "2026-12-04",
-  "generated_at": "2026-12-04T06:32:55Z",
-  "data_through": "2026-11",
+  "as_of": "2026-12-07",
+  "generated_at": "2026-12-07T20:40:49Z",
+  "data_through": "2026-12",
   "year_floor": 2018,
   "thresholds": {
     "pct": 0.1,
@@ -18,7 +18,7 @@
     2025,
     2026
   ],
-  "n_editions": 1054,
+  "n_editions": 1055,
   "methodology": {
     "metric": "Competitors = sum of Leader+Follower headcounts over skill levels Newcomer, Novice, Intermediate, Advanced, All-Star, Champion. Exact from competitions dump when ≥2 skill divisions have both counts; otherwise Chart-5 tier midpoint estimate (~); else unique scored dancers.",
     "comparison": "Each edition vs the event's previous scored edition. One calendar year skipped → compare and mark after_1yr_break. Two or more years skipped → restarted (no %). No previous → new.",
@@ -4618,7 +4618,7 @@
       "continent": "America",
       "country": "United States",
       "state": "California",
-      "city": "Los Angeles",
+      "city": "Burbank",
       "lat": 34.180839,
       "lon": -118.308966,
       "competitors": 311,
@@ -4636,8 +4636,8 @@
       "status": "stable",
       "gap_flag": null,
       "edition": 21,
-      "city_lat": 34.0549076,
-      "city_lon": -118.242643,
+      "city_lat": 34.1820605,
+      "city_lon": -118.3074827,
       "hotel": "Los Angeles Marriott Burbank Airport",
       "address": "2500 Hollywood Way",
       "geo_source": "wsdc_venue",
@@ -6035,27 +6035,32 @@
       "venue_start": "2019-03-22"
     },
     {
-      "event_id": 416,
+      "event_id": 170,
       "name": "Russian Open WCS Championships",
       "year": 2019,
       "month": 3,
       "start": "2019-03-28",
-      "continent": "America",
-      "country": "United States",
-      "state": "California",
-      "city": "San Diego",
-      "lat": 32.715738,
-      "lon": -117.1610838,
-      "competitors": 193,
-      "approx": 1,
-      "source": "estimated",
-      "prev": null,
-      "delta": null,
-      "pct": null,
-      "status": "new",
+      "continent": "Europe",
+      "country": "Russia",
+      "state": null,
+      "city": "Moscow",
+      "lat": 55.7568721,
+      "lon": 37.6150527,
+      "competitors": 168,
+      "approx": 0,
+      "source": "cr",
+      "prev": {
+        "year": 2018,
+        "month": 3,
+        "competitors": 205,
+        "approx": 0,
+        "source": "exact"
+      },
+      "delta": -37,
+      "pct": -0.180488,
+      "status": "declining",
       "gap_flag": null,
-      "edition": 1,
-      "new_kind": "debut"
+      "edition": 9
     },
     {
       "event_id": 246,
@@ -9936,7 +9941,7 @@
       "continent": "America",
       "country": "United States",
       "state": "California",
-      "city": "Los Angeles",
+      "city": "Burbank",
       "lat": 34.194164,
       "lon": -118.34775,
       "competitors": 278,
@@ -9954,8 +9959,8 @@
       "status": "declining",
       "gap_flag": null,
       "edition": 22,
-      "city_lat": 34.0549076,
-      "city_lon": -118.242643,
+      "city_lat": 34.1820605,
+      "city_lon": -118.3074827,
       "hotel": "Marriott Burbank Airport Hotel",
       "address": "2500 N Hollywood Way",
       "geo_source": "wsdc_venue",
@@ -11111,20 +11116,19 @@
       "approx": 0,
       "source": "exact",
       "prev": {
-        "year": 2018,
+        "year": 2019,
         "month": 3,
-        "competitors": 205,
+        "competitors": 168,
         "approx": 0,
-        "source": "exact"
+        "source": "cr"
       },
-      "delta": null,
-      "pct": null,
-      "status": "restarted",
-      "gap_flag": "restarted",
-      "edition": 9,
-      "new_kind": "returning",
+      "delta": 2,
+      "pct": 0.011905,
+      "status": "stable",
+      "gap_flag": "after_1yr_break",
+      "edition": 10,
       "status_notes": [
-        "Returned after a break · last held 2018"
+        "Returned after a one-year break · last held 2019"
       ],
       "city_lat": 55.7568721,
       "city_lon": 37.6150527,
@@ -15067,7 +15071,7 @@
       "continent": "America",
       "country": "United States",
       "state": "California",
-      "city": "Los Angeles",
+      "city": "Burbank",
       "lat": 34.19441,
       "lon": -118.34698,
       "competitors": 348,
@@ -15089,8 +15093,8 @@
       "status_notes": [
         "Returned after a break · last held 2019"
       ],
-      "city_lat": 34.0549076,
-      "city_lon": -118.242643,
+      "city_lat": 34.1820605,
+      "city_lon": -118.3074827,
       "hotel": "LOS ANGELES MARRIOTT BURBANK AIRPORT",
       "address": "2500 Hollywood Way",
       "geo_source": "wsdc_venue",
@@ -19251,7 +19255,7 @@
       "continent": "America",
       "country": "United States",
       "state": "California",
-      "city": "Los Angeles",
+      "city": "Burbank",
       "lat": 34.19313,
       "lon": -118.34819,
       "competitors": 403,
@@ -19269,8 +19273,8 @@
       "status": "growing",
       "gap_flag": null,
       "edition": 24,
-      "city_lat": 34.0549076,
-      "city_lon": -118.242643,
+      "city_lat": 34.1820605,
+      "city_lon": -118.3074827,
       "hotel": "LOS ANGELES MARRIOTT BURBANK AIRPORT",
       "address": "2500 Hollywood Way",
       "geo_source": "wsdc_venue",
@@ -24216,7 +24220,7 @@
       "continent": "America",
       "country": "United States",
       "state": "California",
-      "city": "Los Angeles",
+      "city": "Burbank",
       "lat": 34.194016,
       "lon": -118.348083,
       "competitors": 542,
@@ -24230,8 +24234,8 @@
       "status_notes": [
         "US Open Swing Dance Championships → The Open Swing Dance Championships"
       ],
-      "city_lat": 34.0549076,
-      "city_lon": -118.242643,
+      "city_lat": 34.1820605,
+      "city_lon": -118.3074827,
       "hotel": "LOS ANGELES MARRIOTT BURBANK AIRPORT",
       "address": "2500 Hollywood Way",
       "geo_source": "wsdc_venue",
@@ -29598,7 +29602,7 @@
       "continent": "America",
       "country": "United States",
       "state": "California",
-      "city": "Los Angeles",
+      "city": "Burbank",
       "lat": 34.194016,
       "lon": -118.348083,
       "competitors": 504,
@@ -29616,8 +29620,8 @@
       "status": "stable",
       "gap_flag": null,
       "edition": 2,
-      "city_lat": 34.0549076,
-      "city_lon": -118.242643,
+      "city_lat": 34.1820605,
+      "city_lon": -118.3074827,
       "hotel": "LOS ANGELES MARRIOTT BURBANK AIRPORT",
       "address": "2500 Hollywood Way",
       "geo_source": "wsdc_venue",
@@ -33661,6 +33665,8 @@
       "gap_flag": null,
       "edition": 1,
       "new_kind": "debut",
+      "city_lat": 50.850346,
+      "city_lon": 4.351721,
       "hotel": "Concert Noble",
       "address": "Rue d'Arlon, 82",
       "geo_source": "wsdc_venue",
@@ -35709,9 +35715,9 @@
       "continent": "America",
       "country": "United States",
       "state": "California",
-      "city": "Los Angeles",
-      "lat": 34.0549076,
-      "lon": -118.242643,
+      "city": "Burbank",
+      "lat": 34.1820605,
+      "lon": -118.3074827,
       "competitors": 535,
       "approx": 1,
       "source": "estimated",
@@ -35822,11 +35828,39 @@
       "status": "growing",
       "gap_flag": null,
       "edition": 10
+    },
+    {
+      "event_id": 238,
+      "name": "Winter White",
+      "year": 2026,
+      "month": 12,
+      "start": "2026-12-03",
+      "continent": "Europe",
+      "country": "Norway",
+      "state": null,
+      "city": "Oslo",
+      "lat": 59.9121746,
+      "lon": 10.7312704,
+      "competitors": 550,
+      "approx": 1,
+      "source": "estimated",
+      "prev": {
+        "year": 2025,
+        "month": 12,
+        "competitors": 405,
+        "approx": 0,
+        "source": "exact"
+      },
+      "delta": 145,
+      "pct": 0.358025,
+      "status": "growing",
+      "gap_flag": null,
+      "edition": 11
     }
   ],
   "edition_enrichment": {
     "source": "event_editions.csv",
-    "enriched_at": "2026-12-04T06:32:59Z",
+    "enriched_at": "2026-12-07T20:40:52Z",
     "series_splits": [
       {
         "event_id": 264,
@@ -35855,35 +35889,35 @@
       }
     ],
     "stats": {
-      "editions": 1054,
-      "with_history": 1054,
+      "editions": 1055,
+      "with_history": 1055,
       "missing_history": 0,
       "edition_gt_1_at_floor": 134,
       "split_buckets_used": 32,
       "cross_brand_prev_cleared": 5,
       "prev_restored": 0,
-      "new_debut": 87,
-      "new_returning": 102,
+      "new_debut": 86,
+      "new_returning": 101,
       "new_renamed": 5,
       "notes_move": 4,
-      "notes_gap1": 54
+      "notes_gap1": 55
     }
   },
   "venue_enrichment_prior": {
     "source": "carry_forward:.prior_event_growth.json",
-    "enriched_at": "2026-12-02T05:17:18Z"
+    "enriched_at": "2026-12-04T06:33:00Z"
   },
   "venue_enrichment": {
     "source": "carry_forward:.prior_event_growth.json",
-    "enriched_at": "2026-12-04T06:33:00Z",
+    "enriched_at": "2026-12-07T20:40:53Z",
     "max_drift_km": 200.0,
     "max_date_drift_days": 45,
     "stats": {
-      "editions": 1054,
+      "editions": 1055,
       "prior_venue": 1011,
       "carried": 1011,
       "skipped_already_venue": 0,
-      "missing_prior": 43
+      "missing_prior": 44
     }
   }
 }
