@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Are WSDC events growing or shrinking — and where? Compare competitor counts by event and roll them up from world to city, with exact and estimated headcounts." />
+  <meta name="description" content="Are WSDC events growing or shrinking — and where? Compare entries by event and roll them up from world to city, with exact and estimated headcounts." />
   <title>Event Trends Monitor | WSDC Analytics</title>
   <link rel="canonical" href="https://wsdc-analytics.github.io/event_growth_dashboard_en.html">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -409,7 +409,7 @@
 
     .layout {
       display: grid;
-      /* Side rail: fit Competitors + info without label ellipsis. */
+      /* Side rail: fit Entries + info without label ellipsis. */
       grid-template-columns: minmax(0, 1fr) 328px;
       gap: var(--wsdc-space-2);
       flex: 1;
@@ -1210,7 +1210,7 @@
           <button type="button" class="dyn-btn" id="dynOpenBtn" hidden aria-pressed="false" aria-controls="dynLayer" title="Multi-year dynamics">Dynamics</button>
           <span class="page-head__updated" id="updatedStamp">—</span>
         </div>
-        <p class="subtitle">Are WSDC events growing or shrinking — and where? This tool compares competitor counts at every event with its previous edition and rolls them up by continent, country, state and city. For the current year it compares year-to-date (closed months in full; the open month matched to published events only); finished years compare full years. Click the map or the list to drill down, and use the <em>Event trend</em> pills to focus on growing, declining, stable or new events.</p>
+        <p class="subtitle">Are WSDC events growing or shrinking — and where? This tool compares entries at every event with its previous edition and rolls them up by continent, country, state and city. For the current year it compares year-to-date (closed months in full; the open month matched to published events only); finished years compare full years. Click the map or the list to drill down, and use the <em>Event trend</em> pills to focus on growing, declining, stable or new events.</p>
       </header>
 
       <div class="filters">
@@ -1262,8 +1262,8 @@
               <div class="side-kpi-grid" aria-live="polite">
                 <div class="side-kpi">
                   <div class="side-kpi__lbl-row">
-                    <div class="side-kpi__lbl" id="kpiCompLbl">Competitors</div>
-                    <button type="button" class="wsdc-info-btn" id="kpiCompInfoBtn" aria-label="About Competitors" aria-expanded="false" aria-controls="kpiCompTipPop" title="About Competitors">
+                    <div class="side-kpi__lbl" id="kpiCompLbl">Entries</div>
+                    <button type="button" class="wsdc-info-btn" id="kpiCompInfoBtn" aria-label="About Entries" aria-expanded="false" aria-controls="kpiCompTipPop" title="About Entries">
                       <span aria-hidden="true">i</span>
                     </button>
                   </div>
@@ -1286,8 +1286,8 @@
                 </div>
                 <div class="side-kpi" id="kpiAvgBlock">
                   <div class="side-kpi__lbl-row">
-                    <div class="side-kpi__lbl">Avg / event</div>
-                    <button type="button" class="wsdc-info-btn" id="kpiAvgInfoBtn" aria-label="About Avg / event" aria-expanded="false" aria-controls="kpiAvgTipPop" title="About Avg / event">
+                    <div class="side-kpi__lbl">Entries / event</div>
+                    <button type="button" class="wsdc-info-btn" id="kpiAvgInfoBtn" aria-label="About Entries / event" aria-expanded="false" aria-controls="kpiAvgTipPop" title="About Entries / event">
                       <span aria-hidden="true">i</span>
                     </button>
                   </div>
@@ -1311,8 +1311,8 @@
   <!-- Outside .page like Events Calendar — avoids clipping / stacking under panels. -->
   <div class="tooltip" id="egTooltip" role="tooltip"></div>
   <div class="eg-tip-pop" id="trendTipPop" role="tooltip" hidden>
-    Events in the selected area by change in competitors vs their previous edition.
-    Growing / Declining = at least ±10% and ±10 competitors; Stable = smaller change.
+    Events in the selected area by change in entries vs their previous edition.
+    Growing / Declining = at least ±10% and ±10 entries; Stable = smaller change.
     New = no comparable previous edition: debuts, returns after a multi-year gap, renamed
     series, or a move under a new name — not only brand-new first-timers.
     Event chips may say Debut / Returning / Renamed; tips add a short note when useful.
@@ -1320,15 +1320,15 @@
   </div>
   <div class="eg-tip-pop" id="kpiTipPop" role="tooltip" hidden>
     All: area totals, this year vs last year (YTD while the selected year matches data through — including December: closed months full, open month matched events only).
-    Growing / Declining / Stable: Competitors and Avg / event compare those events to their own previous editions.
-    New: Competitors and Avg are totals for new editions in the selected year (no vs-previous comparison) —
+    Growing / Declining / Stable: Entries and Entries / event compare those events to their own previous editions.
+    New: Entries and Entries / event are totals for new editions in the selected year (no vs-previous comparison) —
     including debuts, returns after a multi-year gap, and renamed or relocated series.
     Events = how many of the area’s events have that trend.
-    Competitors are entries, not unique dancers (same person can count at more than one event).
+    One dancer at 3 events = 3 entries; sums are not unique people.
   </div>
   <div class="eg-tip-pop" id="kpiCompTipPop" role="tooltip" hidden>
     Leaders + followers entered in an event’s skill-level Jack &amp; Jill divisions (Newcomer through Champion).
-    Not unique people: the same dancer counts once per event they enter — three events means three counts.
+    One dancer at 3 events = 3 entries; sums are not unique people.
     For a continent, country, state or city, it is the total across all events held there in the selected period.
   </div>
   <div class="eg-tip-pop" id="kpiEventsTipPop" role="tooltip" hidden>
@@ -1336,8 +1336,8 @@
     With an Event trend pill on, it counts only editions with that trend.
   </div>
   <div class="eg-tip-pop" id="kpiAvgTipPop" role="tooltip" hidden>
-    Competitors ÷ Events — mean event size in the selected area and period.
-    Uses the same non-unique Competitors total (entries, not distinct dancers).
+    Entries ÷ Events — mean event size in the selected area and period.
+    Uses the same Entries total (not distinct dancers).
     One-event places match that event’s headcount. Its change compares those averages.
   </div>
 
@@ -1365,15 +1365,15 @@
         <details class="method-sec" open>
           <summary>What this shows</summary>
           <div class="method-sec__body">
-            <p>Each row in the data is one <strong>event edition</strong> in one year: how many competitors entered, and whether that headcount grew or shrank versus the previous edition of the same event.</p>
-            <p><strong>Competitors</strong> for one event edition = leader + follower entries in its skill-level Jack &amp; Jill divisions (Newcomer through Champion), taken from official WSDC results. Age-group, Strictly and other divisions are not counted. Edition numbers (<strong>#N</strong>) use the full WSDC history from 1991. Map pins and venue lines use hotel and geo enrichment when available.</p>
-            <p>The map and list roll those editions up by geography — world → continent → country → state (US) → city — so you can see where the scene is expanding or contracting. A region’s Competitors is the <strong>sum</strong> over every event held there in the selected period; <strong>Avg / event</strong> is that sum divided by the number of events (one-event places match that event’s headcount):</p>
+            <p>Each row in the data is one <strong>event edition</strong> in one year: how many entries there were, and whether that headcount grew or shrank versus the previous edition of the same event.</p>
+            <p><strong>Entries</strong> for one event edition = leader + follower entries in its skill-level Jack &amp; Jill divisions (Newcomer through Champion), taken from official WSDC results. Age-group, Strictly and other divisions are not counted. One dancer at 3 events = 3 entries; sums are not unique people. Edition numbers (<strong>#N</strong>) use the full WSDC history from 1991. Map pins and venue lines use hotel and geo enrichment when available.</p>
+            <p>The map and list roll those editions up by geography — world → continent → country → state (US) → city — so you can see where the scene is expanding or contracting. A region’s Entries is the <strong>sum</strong> over every event held there in the selected period; <strong>Entries / event</strong> is that sum divided by the number of events (one-event places match that event’s headcount):</p>
             <ul>
               <li>the full selected year, or year-to-date for a year that is still open (see <em>YTD vs YoY</em>);</li>
               <li>with an <em>Event trend</em> pill on, only the events with that status;</li>
               <li>it adds up entries, not unique people — a dancer who competes at three events in the region counts three times.</li>
             </ul>
-            <p>In the side list, each row shows the selected metric beside the place name. The list grain (Continent / Country / Region / City / Event) can be finer than the map level inside the current scope; Region treats US states as peers of other countries (<em>California, US</em>) and is available at World and America. Hovering a list row highlights the matching map feature at the current map level (city pin on a country map; continent fill when the list shows events on the world map). Event tips always show flag · country · city under the title; city tips show flag · country. Absolute metrics are Competitors, Events and Avg / event; Δ metrics use the same comparison window as the KPIs (matched open-month YTD). New and Absent show — in Δ and sort after ranked rows (no current-window baseline); Event Δ is versus that event’s own previous edition. Δ Avg / event needs at least two events in both windows. Use the round ↑/↓ control to flip sort direction.</p>
+            <p>In the side list, each row shows the selected metric beside the place name. The list grain (Continent / Country / Region / City / Event) can be finer than the map level inside the current scope; Region treats US states as peers of other countries (<em>California, US</em>) and is available at World and America. Hovering a list row highlights the matching map feature at the current map level (city pin on a country map; continent fill when the list shows events on the world map). Event tips always show flag · country · city under the title; city tips show flag · country. Absolute metrics are Entries, Events and Entries / event; Δ metrics use the same comparison window as the KPIs (matched open-month YTD). New and Absent show — in Δ and sort after ranked rows (no current-window baseline); Event Δ is versus that event’s own previous edition. Δ Entries / event needs at least two events in both windows. Use the round ↑/↓ control to flip sort direction.</p>
           </div>
         </details>
         <details class="method-sec">
@@ -1389,7 +1389,7 @@
           <div class="method-sec__body">
             <p>Every edition gets a status from its own previous edition:</p>
             <ul>
-              <li><strong>Growing / Declining</strong> — change of at least 10% <em>and</em> at least 10 competitors</li>
+              <li><strong>Growing / Declining</strong> — change of at least 10% <em>and</em> at least 10 entries</li>
               <li><strong>Stable</strong> — smaller change</li>
               <li><strong>New</strong> — filter groups debuts, returns after a multi-year gap, and renamed series. Event chips say <em>Debut</em>, <em>Returning</em> or <em>Renamed</em> (same yellow)</li>
             </ul>
@@ -1401,9 +1401,9 @@
         <details class="method-sec">
           <summary>Area colors vs event trends</summary>
           <div class="method-sec__body">
-            <p>With <strong>All</strong>, a region’s color is the <em>area</em> trend: total competitors this period vs the same geography last period (YTD or YoY).</p>
+            <p>With <strong>All</strong>, a region’s color is the <em>area</em> trend: total entries this period vs the same geography last period (YTD or YoY).</p>
             <p>If the area had no events in the prior period but returning editions still have a previous edition of their own (gap year for the geography), the area uses that event-pair change — so it is not labeled <strong>New</strong> merely because last year’s calendar total was zero.</p>
-            <p><strong>New</strong> on an area means that geography had no competitors in the prior window. A city that already hosted events last year stays on calendar YoY even when every current edition is a brand-new series (e.g. Ottawa 2026: Swing in Bloom after BTO Open moved) — that is <strong>Growing</strong> / <strong>Declining</strong> / <strong>Stable</strong>, not New.</p>
+            <p><strong>New</strong> on an area means that geography had no entries in the prior window. A city that already hosted events last year stays on calendar YoY even when every current edition is a brand-new series (e.g. Ottawa 2026: Swing in Bloom after BTO Open moved) — that is <strong>Growing</strong> / <strong>Declining</strong> / <strong>Stable</strong>, not New.</p>
             <p>With a status pill active, the map instead shows where those events are: darker where more of the selected events took place.</p>
           </div>
         </details>
@@ -1423,7 +1423,7 @@
           </div>
         </details>
         <details class="method-sec">
-          <summary>Exact vs estimated competitors</summary>
+          <summary>Exact vs estimated entries</summary>
           <div class="method-sec__body">
             <p>Most headcounts come from official WSDC event results. When a count is missing, the dashboard uses the midpoint of the WSDC points-tier range for that edition and marks it <strong>est.</strong> in tooltips and the city event list.</p>
           </div>
@@ -1433,7 +1433,7 @@
   </div>
 
   <script src="static/vendor/maplibre/maplibre-gl.js"></script>
-  <script src="static/js/site-chrome.js?v=20261106d"></script>
+  <script src="static/js/site-chrome.js?v=20261210a"></script>
   <script src="static/js/wsdc-select.js"></script>
   <script src="static/js/eg_venue_helpers.js?v=20261031-eg"></script>
   <script src="static/js/wsdc_city_venue.js?v=20261114b"></script>
@@ -1457,15 +1457,15 @@
     d_avg_pct: true
   };
   var LIST_METRIC_LABELS = {
-    competitors: "Competitors",
+    competitors: "Entries",
     events: "Events",
-    avg: "Avg / event",
-    d_competitors: "Δ Competitors",
-    d_competitors_pct: "Δ Competitors %",
+    avg: "Entries / event",
+    d_competitors: "Δ Entries",
+    d_competitors_pct: "Δ Entries %",
     d_events: "Δ Events",
     d_events_pct: "Δ Events %",
-    d_avg: "Δ Avg / event",
-    d_avg_pct: "Δ Avg / event %"
+    d_avg: "Δ Entries / event",
+    d_avg_pct: "Δ Entries / event %"
   };
   var LIST_GRAIN_LABELS = {
     continent: "Continent",
@@ -2123,7 +2123,7 @@
       return ["competitors", "events", "avg"];
     }
     // Growing / Declining / Stable: calendar YTD is off under a status pill, so
-    // Δ Events / Δ Avg stay null. Paired Δ Competitors (+ %) still ranks the slice.
+    // Δ Events / Δ Entries/event stay null. Paired Δ Entries (+ %) still ranks the slice.
     return ["competitors", "events", "avg", "d_competitors", "d_competitors_pct"];
   }
 
@@ -3107,7 +3107,7 @@
   function renderKpis(allRows, filteredRows) {
     // Pill counts: full geo-scope (per-event YoY statuses from pipeline).
     // All: calendar YTD/YoY on both years.
-    // Status pill: Competitors = selected events vs their own previous editions;
+    // Status pill: Entries = selected events vs their own previous editions;
     // Events = N of M in the area (no calendar prior-status mix-up).
     var g = 0, d = 0, s = 0, n = 0;
     allRows.forEach(function (e) {
@@ -3212,9 +3212,9 @@
       }
     }
 
-    // Always "Competitors" — New pill means competitors *at new events*, not
+    // Always "Entries" — New pill means entries *at new events*, not
     // newly registered dancers.
-    document.getElementById("kpiCompLbl").textContent = "Competitors";
+    document.getElementById("kpiCompLbl").textContent = "Entries";
     document.getElementById("kpiComp").textContent =
       (statusFilter && state.status !== "new"
         ? (hasCompDelta ? fmtN(total) : "—")
@@ -3837,7 +3837,7 @@
           " · prior period only</div>" +
         '<div class="tt-kpi-grid tt-kpi-grid--3">' +
           '<div class="tt-kpi">' +
-            '<div class="tt-kpi__lbl">Competitors (prior)</div>' +
+            '<div class="tt-kpi__lbl">Entries (prior)</div>' +
             '<div class="tt-kpi__val">' + fmtN(priorComp) + "</div>" +
             '<div class="tt-kpi__sub"></div>' +
           "</div>" +
@@ -3847,7 +3847,7 @@
             '<div class="tt-kpi__sub"></div>' +
           "</div>" +
           '<div class="tt-kpi">' +
-            '<div class="tt-kpi__lbl">Avg / event</div>' +
+            '<div class="tt-kpi__lbl">Entries / event</div>' +
             '<div class="tt-kpi__val">' + fmtAvg(avgCompetitors(priorComp, priorN)) + "</div>" +
             '<div class="tt-kpi__sub"></div>' +
           "</div>" +
@@ -3878,7 +3878,7 @@
       '<div class="tt-period">' + esc(comparisonPeriodText()) + "</div>" +
       '<div class="tt-kpi-grid tt-kpi-grid--3">' +
         '<div class="tt-kpi">' +
-          '<div class="tt-kpi__lbl">Competitors</div>' +
+          '<div class="tt-kpi__lbl">Entries</div>' +
           '<div class="tt-kpi__val">' + (hasCompDelta || r.n ? fmtN(r.current) : "—") + "</div>" +
           ttDeltaSubHtml(hasCompDelta ? r.delta : null, hasCompDelta ? r.pct : null) +
         "</div>" +
@@ -3888,7 +3888,7 @@
           ttDeltaSubHtml(hasEventsDelta ? r.nDelta : null, hasEventsDelta ? r.nPct : null) +
         "</div>" +
         '<div class="tt-kpi">' +
-          '<div class="tt-kpi__lbl">Avg / event</div>' +
+          '<div class="tt-kpi__lbl">Entries / event</div>' +
           '<div class="tt-kpi__val">' + (r.n ? fmtAvg(avgNowTt) : "—") + "</div>" +
           ttDeltaSubHtml(avgDeltaTt, avgPctTt) +
         "</div>" +
@@ -3959,7 +3959,7 @@
         "</div>" +
         '<div class="tt-kpi-grid tt-kpi-grid--solo">' +
           '<div class="tt-kpi">' +
-            '<div class="tt-kpi__lbl">Competitors (last edition)</div>' +
+            '<div class="tt-kpi__lbl">Entries (last edition)</div>' +
             '<div class="tt-kpi__val">' + esc(comp) + "</div>" +
             '<div class="tt-kpi__sub">Prior period only</div>' +
           "</div>" +
@@ -4115,7 +4115,7 @@
     var prior = "";
     if (hasPrev) {
       var priorTip = e.prev.year != null
-        ? ("Competitors in " + e.prev.year)
+        ? ("Entries in " + e.prev.year)
         : "Previous edition";
       prior = ' <span class="tt-kpi__prior" title="' + esc(priorTip) + '">' +
         fmtN(e.prev.competitors) + "</span>";
@@ -4142,7 +4142,7 @@
       '<div class="tt-kpi-grid tt-kpi-grid--solo">' +
         '<div class="tt-kpi">' +
           '<div class="tt-kpi__lbl">' +
-            (lastEd ? "Competitors (last edition)" : "Competitors") +
+            (lastEd ? "Entries (last edition)" : "Entries") +
           "</div>" +
           '<div class="tt-kpi__val">' + compVal + est + prior + "</div>" +
           compSub +
