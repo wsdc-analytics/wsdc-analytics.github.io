@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-08",
-  "as_of": "2026-12-08",
+  "generated_at": "2026-12-11",
+  "as_of": "2026-12-11",
   "data_through": "2026-12-31",
   "source_dir": "/home/runner/work/wsdc-data-pipeline/wsdc-data-pipeline/data",
   "methodology": {
@@ -17,9 +17,9 @@
     "year_note": "Year increment uses WSDC event_year (not calendar end_date year), so late-December New Year events count toward the new year. Events = distinct event_name in results for that event_year; points = sum for those events; dancers = new dancers whose first points were at an event_year in this year."
   },
   "totals": {
-    "events": 2715,
-    "points": 742997.0,
-    "dancers": 28128
+    "events": 2716,
+    "points": 743552.0,
+    "dancers": 28129
   },
   "comparisons": {
     "week": {
@@ -30,11 +30,11 @@
         "since_previous_ended": "2026-11-30",
         "iso_week": "2026-W49",
         "bucket": "edition_start_date",
-        "event_names": "Winter White"
+        "event_names": "The After Party (TAP), Winter White"
       },
       "increment": {
-        "events": 1,
-        "points": 537.0,
+        "events": 2,
+        "points": 1089.0,
         "dancers": 21
       }
     },
@@ -42,29 +42,29 @@
       "label": "Month",
       "period": {
         "start": "2026-12-01",
-        "end": "2026-12-08",
+        "end": "2026-12-11",
         "since_previous_ended": "2026-11-30",
         "bucket": "edition_start_date",
-        "event_names": "Winter White"
+        "event_names": "The After Party (TAP), Winter White"
       },
       "increment": {
-        "events": 1,
-        "points": 537.0,
-        "dancers": 21
+        "events": 2,
+        "points": 1089.0,
+        "dancers": 22
       }
     },
     "year": {
       "label": "Year",
       "period": {
         "start": "2026-01-01",
-        "end": "2026-12-08",
+        "end": "2026-12-11",
         "since_previous_ended": "2025-12-31",
         "bucket": "event_year"
       },
       "increment": {
-        "events": 176,
-        "points": 73081.0,
-        "dancers": 2355
+        "events": 177,
+        "points": 73636.0,
+        "dancers": 2356
       }
     }
   }
