@@ -1,0 +1,1260 @@
+
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<!-- SEO: canonical & hreflang -->
+<link href="https://wsdc-analytics.github.io/geo_2026.html" rel="canonical"/>
+<link href="https://wsdc-analytics.github.io/geo_2026.html" hreflang="ru" rel="alternate"/>
+<link href="https://wsdc-analytics.github.io/geo_2026_en.html" hreflang="en" rel="alternate"/>
+<link href="https://wsdc-analytics.github.io/geo_2026_es.html" hreflang="es" rel="alternate"/>
+<link href="https://wsdc-analytics.github.io/geo_2026.html" hreflang="x-default" rel="alternate"/>
+<meta content="География WCS 2026: города, штаты и страны по пайплайну Skill JJ." name="description"/>
+<meta content="WSDC, West Coast Swing, география, статистика, страны, города, анализ, 2026" name="keywords"/>
+<!-- Resource hints для оптимизации производительности -->
+<link href="https://unpkg.com" rel="preconnect"/>
+<link as="image" fetchpriority="high" href="wsdc_geo_wordcloud.png" rel="preload"/>
+<link href="https://unpkg.com" rel="dns-prefetch"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://www.googletagmanager.com" rel="preconnect"/>
+<link href="https://www.googletagmanager.com" rel="dns-prefetch"/>
+<!-- Open Graph / Facebook -->
+<meta content="article" property="og:type"/>
+<meta content="https://wsdc-analytics.github.io/geo_2026.html" property="og:url"/>
+<meta content="WSDC 2026: Города и регионы" property="og:title"/>
+<meta content="География WCS 2026: города, штаты и страны по пайплайну Skill JJ." property="og:description"/>
+<meta content="https://wsdc-analytics.github.io/wsdc_geo_wordcloud.png" property="og:image"/>
+<!-- Twitter -->
+<meta content="summary_large_image" property="twitter:card"/>
+<meta content="https://wsdc-analytics.github.io/geo_2026.html" property="twitter:url"/>
+<meta content="WSDC 2026: Города и регионы" property="twitter:title"/>
+<meta content="География WCS 2026: города, штаты и страны по пайплайну Skill JJ." property="twitter:description"/>
+<meta content="https://wsdc-analytics.github.io/wsdc_geo_wordcloud.png" property="twitter:image"/>
+<title>WSDC 2026: Города и регионы</title>
+<link href="static/css/tokens.css" rel="stylesheet"/>
+<link href="static/css/ui-primitives.css" rel="stylesheet"/>
+<link href="static/css/site-chrome.css" rel="stylesheet"/>
+<!-- Structured Data (Schema.org) -->
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "WSDC 2026: Города и регионы", "description": "География WCS 2026: города, штаты и страны по пайплайну Skill JJ.", "url": "https://wsdc-analytics.github.io/geo_2026.html", "datePublished": "2026-12-16", "dateModified": "2026-01-04", "author": {"@type": "Organization", "name": "WSDC Analytics"}, "publisher": {"@type": "Organization", "name": "WSDC Analytics"}, "mainEntityOfPage": {"@type": "WebPage", "@id": "https://wsdc-analytics.github.io/geo_2026.html"}}</script>
+<script defer="" src="static/js/analytics.js"></script>
+<!-- Подключаем Twemoji -->
+<script crossorigin="anonymous" defer="" integrity="sha384-32KMvAMS4DUBcQtHG6fzADguo/tpN1Nh6BAJa2QqZc6/i0K+YPQE+bWiqBRAWuFs" src="https://unpkg.com/twemoji@14.0.2/dist/twemoji.min.js"></script>
+<style>
+        :root {
+            /* Основные цвета */
+            --color-primary: #2d3748;
+            --color-primary-dark: #1a202c;
+            --color-primary-light: #4a5568;
+            
+            /* Фоны */
+            --bg-primary: #ffffff;
+            --bg-secondary: #FFFFFF;
+            --bg-tertiary: #f7fafc;
+            
+            /* Текст - улучшенный контраст */
+            --text-primary: #2d3748;
+            --text-secondary: #4a5568;
+            --text-tertiary: #718096;
+            
+            /* Границы */
+            --border-color: #e5e5e5;
+            --border-color-hover: #cbd5e0;
+            
+            /* Тени */
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+            
+            /* Переходы */
+            --transition-fast: 0.15s ease;
+            --transition-base: 0.2s ease;
+            --transition-slow: 0.3s ease;
+        }
+
+        /* Skip link для доступности */
+        .skip-link {
+            position: absolute;
+            top: -40px;
+            left: 0;
+            background: var(--color-primary);
+            color: white;
+            padding: 8px 16px;
+            text-decoration: none;
+            z-index: 100;
+            border-radius: 0 0 4px 0;
+        
+            opacity: 0;
+            pointer-events: none;}
+        .skip-link:focus {
+            top: 0;
+        
+            opacity: 1;
+            pointer-events: auto;}
+
+
+        /* Базовые стили из events_2026.html */
+        img.emoji {
+            height: 1em;
+            width: 1em;
+            margin: 0 .05em 0 .1em;
+            vertical-align: -0.1em;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.7;
+            color: var(--text-primary);
+            background-color: var(--bg-primary);
+            font-size: 17px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .magazine-container {
+            max-width: 980px;
+            margin: 0 auto;
+            background-color: var(--bg-primary);
+        }
+        
+        /* Header */
+        .article-header {
+            background: var(--color-primary) url('wsdc_geo_wordcloud.png') center bottom / 100% 100% no-repeat;
+            color: white;
+            padding: 100px 80px 80px;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+            will-change: transform;
+            background-attachment: scroll;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to bottom, rgba(45, 55, 72, 0.95) 0%, rgba(45, 55, 72, 0.75) 100%); /* Темный градиент для лучшей читаемости белого текста */
+            z-index: 0;
+        }
+        
+        .article-header > * {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .article-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+.language-switcher button {
+            padding: 4px 0;
+            background: none;
+            border: none;
+            font-size: 14px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.65);
+            cursor: pointer;
+            transition: color 0.2s ease, transform 0.2s ease;
+            font-family: inherit;
+        }
+
+        .language-switcher button:hover { color: rgba(255, 255, 255, 0.9); }
+
+        .language-switcher button:focus {
+            outline: none;
+        }
+
+        .language-switcher button.active {
+            color: white;
+            border-bottom: 2px solid white;
+            padding-bottom: 2px;
+            transform: translateY(-1px);
+        }
+
+        .language-switcher button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .back-link {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            opacity: 0.9;
+            transition: opacity var(--transition-base);
+            position: relative;
+            z-index: 2;
+        }
+
+        .back-link:hover {
+            opacity: 0.7;
+        }
+
+        .back-link::before {
+            content: "←";
+            margin-right: 8px;
+            font-size: 18px;
+        }
+        
+        .article-title {
+            font-size: 52px;
+            font-weight: 700;
+            line-height: 1.1;
+            margin: 0 0 24px 0;
+            letter-spacing: -1.5px;
+            max-width: 800px;
+        }
+        
+        .article-subtitle {
+            font-size: 21px;
+            font-weight: 400;
+            opacity: 0.85;
+            margin-top: 0;
+            line-height: 1.5;
+            max-width: 700px;
+            color: #e0e0e0;
+        }
+        
+        /* Content */
+        .article-content { padding: 80px 80px; }
+        .intro {
+            font-size: 22px;
+            line-height: 1.75;
+            color: var(--text-primary);
+            margin: 0 0 60px 0;
+            font-weight: 400;
+            border-left: 3px solid var(--color-primary);
+            padding-left: 32px;
+            max-width: 700px;
+            text-align: left;
+        }
+        .section { margin: 60px 0; }
+        .section-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0 0 24px 0;
+            letter-spacing: -0.5px;
+        }
+        .section-desc {
+            font-size: 16px;
+            color: var(--text-secondary);
+            font-style: italic;
+            margin-bottom: 24px;
+            max-width: 700px;
+        }
+        p { margin-bottom: 24px; max-width: 700px; text-align: left; }
+        .article-content p { text-align: left; }
+        .article-content ul li { text-align: left; }
+        
+        /* Pull quotes and highlights */
+        .pull-quote {
+            font-size: 24px;
+            font-style: italic;
+            color: var(--text-primary);
+            text-align: left;
+            padding: 0;
+            margin: 40px 0;
+            border-left: 4px solid var(--color-primary);
+            padding-left: 32px;
+            line-height: 1.6;
+            max-width: 700px;
+            font-weight: 400;
+        }
+        
+        .highlight-insight {
+            background: var(--bg-tertiary);
+            border-left: 4px solid #4299e1;
+            padding: 20px 24px;
+            margin: 32px 0;
+            border-radius: 4px;
+            max-width: 700px;
+        }
+        
+        .highlight-insight p {
+            margin-bottom: 12px;
+            font-size: 17px;
+            line-height: 1.7;
+            color: var(--text-primary);
+        }
+        
+        .highlight-insight p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .highlight-insight strong {
+            color: #2c5282;
+            font-weight: 600;
+        }
+        
+        /* Tables */
+        .table-scroll {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 24px 0;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+        .rank-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+            border: none;
+            min-width: 600px;
+        }
+        .rank-table th {
+            background: var(--bg-tertiary);
+            color: #4a5568;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .rank-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #edf2f7;
+            vertical-align: middle;
+        }
+        .rank-col {
+            font-weight: 700;
+            color: #cbd5e0;
+            width: 75px;
+            text-align: left;
+            padding-left: 12px;
+            font-size: 15px;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .rank-col.top-3 { color: var(--text-primary); font-size: 18px; }
+        .event-name {
+            font-weight: 700;
+            color: var(--text-primary);
+            display: block;
+            margin-bottom: 4px;
+            font-size: 15px;
+        }
+        .event-comment {
+            font-size: 13px;
+            color: var(--text-tertiary);
+            line-height: 1.4;
+            display: block;
+        }
+        .diff-pos { color: #38a169; font-size: 11px; font-weight: 600; margin-left: 2px; vertical-align: middle; }
+        .diff-neg { color: #e53e3e; font-size: 11px; font-weight: 600; margin-left: 2px; vertical-align: middle; }
+        .diff-neutral { color: #a0aec0; font-size: 11px; margin-left: 2px; display: none; }
+        .diff-new { color: #a0aec0; font-size: 10px; font-weight: 600; margin-left: 2px; text-transform: uppercase; vertical-align: middle; }
+
+        .event-flag {
+            margin-right: 6px;
+            font-size: 16px;
+            vertical-align: middle;
+            position: relative;
+            top: -1px;
+        }
+        .metric-cell {
+            white-space: nowrap;
+            text-align: right;
+            font-family: 'SF Mono', 'Roboto Mono', monospace;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        
+        .table-note {
+            margin-top: 15px;
+            font-size: 14px;
+            color: var(--text-tertiary);
+            font-style: italic;
+            background: var(--bg-tertiary);
+            padding: 12px 16px;
+            border-radius: 4px;
+            border-left: 3px solid #cbd5e0;
+        }
+
+        /* Footer */
+        .article-footer {
+            background-color: var(--bg-secondary);
+            padding: 48px 80px;
+            border-top: 2px solid var(--color-primary);
+            margin-top: 80px;
+        }
+        .data-note { font-size: 14px; color: var(--text-secondary); max-width: 700px; }
+        .data-note a { color: var(--text-primary); font-weight: 600; }
+
+        @media (max-width: 768px) {
+            .article-header { padding: 50px 20px; }
+            .article-content { padding: 30px 16px; }
+            .article-title { font-size: 28px; word-wrap: break-word; }
+            .article-header-top { flex-direction: column; align-items: flex-start; gap: 16px; }
+.intro { font-size: 18px; padding-left: 16px; border-left-width: 3px; }
+            .section { margin: 32px 0; }
+            .section-title { font-size: 24px; }
+            
+            /* Table adjustments for mobile */
+            .table-scroll { 
+                margin: 20px -16px; 
+                width: calc(100% + 32px);
+                border-left: none; 
+                border-right: none; 
+                border-radius: 0;
+            }
+            .rank-table { 
+                min-width: 0; 
+                font-size: 11px;
+                table-layout: auto;
+            }
+            .rank-table th, .rank-table td { 
+                padding: 6px 4px; 
+            }
+            .rank-table th {
+                font-size: 9px;
+                padding: 6px 4px;
+            }
+            
+            .event-name { 
+                font-size: 11px; 
+                margin-bottom: 0; 
+            }
+            .rank-col { 
+                font-size: 10px; 
+                width: 28px; 
+                padding-left: 4px; 
+                padding-right: 2px;
+            }
+            .rank-col.top-3 {
+                font-size: 12px;
+            }
+            .metric-cell { 
+                font-size: 11px; 
+                padding-left: 4px;
+                padding-right: 4px;
+            }
+            .event-flag { 
+                font-size: 11px; 
+            }
+            .event-cell {
+                padding-left: 4px;
+                padding-right: 4px;
+                max-width: 120px;
+                word-break: break-word;
+            }
+            .event-comment { 
+                display: none; 
+            }
+            .diff-pos, .diff-neg {
+                font-size: 8px;
+            }
+            .comments-container { padding: 40px 20px; }
+            .comments-tabs { flex-wrap: wrap; }
+            .comments-tab { padding: 10px 16px; font-size: 14px; }
+        }
+
+        /* Comments section */
+        .comments-container {
+            background-color: var(--bg-primary);
+            padding: 60px 80px;
+            margin-top: 0;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .comments-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 24px;
+            letter-spacing: -0.5px;
+        }
+
+        .comments-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 32px;
+            border-bottom: 2px solid #e5e5e5;
+        }
+
+        .comments-tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: transform var(--transition-base), opacity var(--transition-base), color var(--transition-base), border-color var(--transition-base), background-color var(--transition-base);
+            font-family: inherit;
+        }
+
+        .comments-tab:hover {
+            color: var(--text-primary);
+            background: var(--bg-tertiary);
+        }
+
+        .comments-tab.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .comments-content {
+            min-height: 200px;
+        }
+
+        .comments-panel {
+            display: none;
+        }
+
+        .comments-panel.active {
+            display: block;
+        }
+
+        .comments-info {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+
+        .comments-info a {
+            color: var(--text-primary);
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .comments-container { padding: 40px 20px; }
+            .comments-tabs { flex-wrap: wrap; }
+            .comments-tab { padding: 10px 16px; font-size: 14px; }
+        }
+
+        .article-reactions {
+            margin: 28px 0 0;
+            padding-top: 20px;
+            text-align: right;
+            max-width: 700px;
+        }
+        .article-reactions-label { font-size: 14px; color: var(--text-secondary); margin-bottom: 10px; }
+        .article-reactions-buttons { display: flex; flex-wrap: wrap; gap: 20px; justify-content: flex-end; align-items: flex-start; }
+        .article-reaction-item { display: inline-flex; align-items: center; gap: 6px; }
+        .article-reaction-trigger {
+            position: relative; display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; border: none; background: none; padding: 4px; font-size: inherit; line-height: 1;
+            min-width: 2.5rem; min-height: 2.5rem; border-radius: 6px;
+        }
+        .article-reaction-trigger:hover { background: rgba(255,255,255,0.08); }
+        .article-reaction-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .article-reaction-emoji { font-size: 1.5rem; line-height: 1; pointer-events: none; font-weight: 600; font-family: inherit; }
+        .article-reaction-item.reaction-approve .article-reaction-emoji { color: #16a34a; }
+        .article-reaction-item.reaction-neutral .article-reaction-emoji { color: #6b7280; }
+        .article-reaction-item.reaction-disapprove .article-reaction-emoji { color: #dc2626; }
+        .article-reaction-trigger .lyket-overlay { position: absolute; inset: 0; opacity: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+        .article-reaction-trigger .lyket-overlay > * {
+            width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important;
+            margin: 0 !important; padding: 0 !important; border: none !important; background: transparent !important;
+            font-size: 0 !important; line-height: 0 !important;
+        }
+        .article-reaction-count { font-size: 0.95rem; color: var(--text-secondary); min-width: 1.2em; text-align: left; }
+
+        .article-feedback {
+            margin-top: 32px;
+            padding: 24px 24px 20px;
+            border-radius: 12px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            max-width: 700px;
+            text-align: left;
+        }
+
+        .article-feedback-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .article-feedback-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+        }
+
+        .article-feedback-label {
+            display: block;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .article-feedback-input {
+            width: 100%;
+            margin-top: 4px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            background: var(--bg-primary);
+        }
+
+        .article-feedback-input:focus {
+            outline: 2px solid var(--color-link-accent);
+            outline-offset: 2px;
+            border-color: var(--color-link-accent);
+        }
+
+        .article-feedback-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 18px;
+            border-radius: 999px;
+            border: none;
+            background: var(--color-link-accent, #2563eb);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
+        }
+
+        .article-feedback-button:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+
+        .article-feedback-button[disabled] {
+            opacity: 0.6;
+            cursor: default;
+            transform: none;
+        }
+
+        .article-feedback-status {
+            font-size: 13px;
+            margin-top: 8px;
+            color: var(--text-secondary);
+        }
+    </style>
+<script src="static/js/lang-redirect.js?v=20260808b"></script>
+<link href="static/css/article-shell.css" rel="stylesheet"/>
+<link href="static/css/article-engage.css?v=20260829d" rel="stylesheet"/>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Перейти к содержимому</a>
+<div data-active="home" data-fixed="true" data-home-href="index.html" data-lang="ru" data-lang-en="geo_2026_en.html" data-lang-es="geo_2026_es.html" data-lang-mode="navigate" data-lang-ru="geo_2026.html" data-qa-board="articles" data-site-chrome=""></div>
+<div class="wsdc-chrome-page-pad magazine-container">
+<header class="article-header">
+<div class="article-header-top">
+<a class="wsdc-back is-on-hero" data-wsdc-back="" href="index.html?lang=ru" id="backLink">На главную</a>
+</div>
+<h1 class="article-title">WSDC 2026: Города и регионы</h1>
+<div class="article-subtitle">География WCS 2026: города, штаты и страны по пайплайну Skill JJ.</div>
+</header>
+<main id="main-content">
+<article class="article-content">
+<div class="intro">Stockholm лидирует среди городов 2026 года (2,128 поинтов, 5 ивентов). Ниже — таблицы, пересчитанные из текущего пайплайна Skill JJ; сравнения год к году — против 2025.</div>
+<!-- Section 1: Global Cities -->
+<section class="section">
+<h2 class="section-title">Танцевальные столицы мира</h2>
+<p>В 2026 году лидер города — Stockholm (Sweden): 2,128 поинтов. Топ-10 ниже отражает актуальные location_info привязки пайплайна.</p>
+<div class="highlight-insight">
+<p>Стокгольм  -  единственный город в истории проведения иветов WSDC, достигший в 2023 году показателя 5 ивентов за один календарный год и продолжающий его удерживать в 2025 и 2026. Это уникальное достижение: за всю историю WSDC (с 1991 года) ни один другой город не проводил 5 ивентов за год. До 2023 года максимум составлял 4 ивента, который достигали несколько городов в разные годы.</p>
+</div>
+<p>В топ-10 входят крупные хабы (Dallas, San Francisco, Lyon, Chicago, London, Atlanta) и относительно небольшие города с сильными локальными сообществами. Фрайбург и Herndon (DC metro) входят в десятку наряду с европейскими и американскими центрами. Это демонстрирует важную закономерность: размер города не определяет место в рейтинге  -  важнее качество и количество ивентов и их привлекательность для танцоров.</p>
+<div class="pull-quote">
+                Самая впечатляющая динамика года  -  это рост европейских городов. Краков поднялся на 13 позиций (с 21-го на 8-е место), набрав 1,025 поинтов  -  прирост на 84.4% по сравнению с 2025 годом (556 поинтов). Фрайбург поднялся на 11 позиций (с 18-го на 7-е), набрав 1,088 поинтов  -  прирост на 81.6% по сравнению с 2025 годом (599 поинтов).
+            </div>
+<p>Это превышает эффективность многих городов с большим количеством ивентов, что указывает на высокое качество ивентов и их привлекательность для международных участников.</p>
+<div class="highlight-insight">
+<p>В топ-10 нет таких крупных мегаполисов, как Лос-Анджелес, Нью-Йорк или Чикаго. Это подчеркивает специфику WSDC: активность концентрируется не в крупнейших городах по населению, а в местах с развитыми локальными сообществами, качественными ивентами и устойчивой традицией проведения турниров.</p>
+</div>
+<p>Следующий уровень анализа  -  переход от отдельных городов к регионам, где картина становится еще более интересной.</p>
+<div class="table-scroll">
+<table class="rank-table">
+<thead>
+<tr>
+<th style="width: 30px">#</th>
+<th>Город</th>
+<th style="text-align: right">Events</th>
+<th style="text-align: right">Points</th>
+<th style="text-align: right">Unique</th>
+<th style="text-align: right">New</th>
+</tr>
+</thead>
+<tbody><tr>
+<td class="rank-col top-3">1</td>
+<td class="event-cell"><span class="event-flag">🇸🇪</span> Stockholm</td>
+<td class="metric-cell" style="text-align: right">5</td>
+<td class="metric-cell">2,128</td>
+<td class="metric-cell">377</td>
+<td class="metric-cell">84</td>
+</tr>
+<tr>
+<td class="rank-col top-3">2</td>
+<td class="event-cell"><span class="event-flag">🇭🇺</span> Budapest</td>
+<td class="metric-cell" style="text-align: right">4</td>
+<td class="metric-cell">2,056</td>
+<td class="metric-cell">346</td>
+<td class="metric-cell">48</td>
+</tr>
+<tr>
+<td class="rank-col top-3">3 <span class="diff-pos">▲ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇺🇸</span> San Francisco</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,584</td>
+<td class="metric-cell">245</td>
+<td class="metric-cell">40</td>
+</tr>
+<tr>
+<td class="rank-col">4 <span class="diff-pos">▲ +9</span></td>
+<td class="event-cell"><span class="event-flag">🇫🇷</span> Paris</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,564</td>
+<td class="metric-cell">283</td>
+<td class="metric-cell">48</td>
+</tr>
+<tr>
+<td class="rank-col">5 <span class="diff-neg">▼ +2</span></td>
+<td class="event-cell"><span class="event-flag">🇺🇸</span> Dallas</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,348</td>
+<td class="metric-cell">259</td>
+<td class="metric-cell">37</td>
+</tr>
+<tr>
+<td class="rank-col">6 <span class="diff-pos">▲ +10</span></td>
+<td class="event-cell"><span class="event-flag">🇺🇸</span> Seattle</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,281</td>
+<td class="metric-cell">230</td>
+<td class="metric-cell">30</td>
+</tr>
+<tr>
+<td class="rank-col">7 <span class="diff-neg">▼ +2</span></td>
+<td class="event-cell"><span class="event-flag">🇫🇷</span> Lyon</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,214</td>
+<td class="metric-cell">224</td>
+<td class="metric-cell">55</td>
+</tr>
+<tr>
+<td class="rank-col">8 <span class="diff-neg">▼ +2</span></td>
+<td class="event-cell"><span class="event-flag">🇺🇸</span> Chicago</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,196</td>
+<td class="metric-cell">238</td>
+<td class="metric-cell">43</td>
+</tr>
+<tr>
+<td class="rank-col">9 <span class="diff-pos">▲ +2</span></td>
+<td class="event-cell"><span class="event-flag">🇺🇸</span> Phoenix</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,134</td>
+<td class="metric-cell">207</td>
+<td class="metric-cell">14</td>
+</tr>
+<tr>
+<td class="rank-col">10 <span class="diff-neg">▼ +3</span></td>
+<td class="event-cell"><span class="event-flag">🇬🇧</span> London</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,114</td>
+<td class="metric-cell">232</td>
+<td class="metric-cell">33</td>
+</tr></tbody>
+</table>
+</div>
+<div class="table-note">
+<em>Выбыли из топ-10 / смещения из‑за ремапа локаций: <strong>Phoenix (1,082 pts, 11), Orlando (993 pts, 15), Seattle (965 pts, 16), Austin (1,067 pts, 12)</strong>. Washington, DC в пайплайне больше не агрегируется как город 2026 (DCSX/Swing Fling → Herndon, VA).</em>
+</div>
+</section>
+<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 60px 0;"/>
+<!-- Section 2: Regional Comparison -->
+<section class="section">
+<h2 class="section-title">Региональная активность</h2>
+<p>Переходя от городов к анализу регионов, возникает важный методологический вопрос: как корректно сравнивать регионы разного масштаба? Стоит ли сравнивать штаты США со странами Европы?</p>
+<p>Сравнение штатов США со странами Европы методологически оправдано по следующим причинам:</p>
+<ul style="margin-left: 20px; margin-bottom: 24px; max-width: 700px;">
+<li style="margin-bottom: 12px;"><strong>Сопоставимость масштабов:</strong> Калифорния (424 тыс. км², 39 млн жителей) или Техас (695 тыс. км², 31 млн жителей) по размеру и населению сопоставима с Францией (643 тыс. км², 68 млн жителей) или Германией (357 тыс. км², 81 млн жителей)</li>
+<li style="margin-bottom: 12px;"><strong>Экономическая и культурная автономия:</strong> Крупные штаты США (Калифорния, Техас, Флорида) функционируют как самостоятельные региональные рынки со своими особенностями развития WSDC сообщества.</li>
+<li style="margin-bottom: 12px;"><strong>Свобода перемещения:</strong> Многие европейские страны (Франция, Германия, Швеция, Польша и др.) входят в Европейский союз, где действует свободное перемещение людей, товаров и услуг. Для танцоров это означает, что участие в ивентах в разных странах ЕС практически не отличается от участия в ивентах разных штатов США  -  без виз, таможенных барьеров и значительных административных ограничений. Это делает сравнение штатов США с европейскими странами методологически оправданным.</li>
+</ul>
+<p><strong>Методология:</strong> В данной таблице <strong>регионы</strong> сравниваются как единицы анализа: штаты США представлены наравне с европейскими странами, поскольку по масштабам, экономической автономии и свободе перемещения они сопоставимы. Это позволяет увидеть реальное распределение танцевальной активности, независимо от государственных границ.</p>
+<div class="highlight-insight">
+<p><strong>Калифорния</strong> продолжает сохранять абсолютное доминирование, удерживая первое место как в 2025, так и в 2026 году (5509 и 5472 поинтов соответственно). Это исторически сложившаяся позиция: за всю историю WSDC (с 1991 года) Калифорния была лидером регионального рейтинга в 33 из 35 сезонов  -  единственными исключениями стали 2020 и 2021 годы, когда из-за пандемии и жестких ограничений в Калифорнии лидерами были Орегон и Техас соответственно.</p>
+</div>
+<p>В 2026 году произошло заметное перераспределение мест в верхней части таблицы: <strong>Германия</strong> поднялась с 4-го на 3-е место, обогнав <strong>Техас</strong>, который опустился на 4-ю позицию. <strong>Франция</strong> укрепила второе место, увеличив отрыв от Германии. <strong>Польша</strong> показала значительный рост, поднявшись с 8-го на 6-е место, а <strong>Венгрия</strong>, наоборот, опустилась с 6-го на 9-е. В топ-10 вошли <strong>Великобритания</strong> и <strong>Флорида</strong>, вытеснив Массачусетс и Орегон.</p>
+<div class="pull-quote">
+                Европейские страны занимают 7 позиций в топ-10, что отражает усиление европейской активности в WSDC.
+            </div>
+<div class="table-scroll">
+<table class="rank-table">
+<thead>
+<tr>
+<th style="width: 30px">#</th>
+<th>Регион</th>
+<th style="text-align: right">Events</th>
+<th style="text-align: right">Points</th>
+<th style="text-align: right">Unique</th>
+<th style="text-align: right">New</th>
+</tr>
+</thead>
+<tbody><tr>
+<td class="rank-col top-3">1</td>
+<td class="event-cell"><span class="event-flag">🇺🇸</span> California, USA</td>
+<td class="metric-cell" style="text-align: right">13</td>
+<td class="metric-cell">5,883</td>
+<td class="metric-cell">652</td>
+<td class="metric-cell">112</td>
+</tr>
+<tr>
+<td class="rank-col top-3">2 <span class="diff-pos">▲ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇩🇪</span> Germany</td>
+<td class="metric-cell" style="text-align: right">14</td>
+<td class="metric-cell">5,042</td>
+<td class="metric-cell">766</td>
+<td class="metric-cell">240</td>
+</tr>
+<tr>
+<td class="rank-col top-3">3 <span class="diff-neg">▼ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇫🇷</span> France</td>
+<td class="metric-cell" style="text-align: right">12</td>
+<td class="metric-cell">4,882</td>
+<td class="metric-cell">663</td>
+<td class="metric-cell">200</td>
+</tr>
+<tr>
+<td class="rank-col">4 <span class="diff-pos">▲ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇸🇪</span> Sweden</td>
+<td class="metric-cell" style="text-align: right">8</td>
+<td class="metric-cell">3,060</td>
+<td class="metric-cell">497</td>
+<td class="metric-cell">126</td>
+</tr>
+<tr>
+<td class="rank-col">5 <span class="diff-neg">▼ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇺🇸</span> Texas, USA</td>
+<td class="metric-cell" style="text-align: right">8</td>
+<td class="metric-cell">3,012</td>
+<td class="metric-cell">457</td>
+<td class="metric-cell">105</td>
+</tr>
+<tr>
+<td class="rank-col">6</td>
+<td class="event-cell"><span class="event-flag">🇵🇱</span> Poland</td>
+<td class="metric-cell" style="text-align: right">5</td>
+<td class="metric-cell">2,454</td>
+<td class="metric-cell">394</td>
+<td class="metric-cell">102</td>
+</tr>
+<tr>
+<td class="rank-col">7 <span class="diff-pos">▲ +2</span></td>
+<td class="event-cell"><span class="event-flag">🇭🇺</span> Hungary</td>
+<td class="metric-cell" style="text-align: right">4</td>
+<td class="metric-cell">2,056</td>
+<td class="metric-cell">346</td>
+<td class="metric-cell">48</td>
+</tr>
+<tr>
+<td class="rank-col">8</td>
+<td class="event-cell"><span class="event-flag">🇬🇧</span> United Kingdom</td>
+<td class="metric-cell" style="text-align: right">7</td>
+<td class="metric-cell">2,040</td>
+<td class="metric-cell">383</td>
+<td class="metric-cell">78</td>
+</tr>
+<tr>
+<td class="rank-col">9 <span class="diff-pos">▲ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇺🇸</span> Florida, USA</td>
+<td class="metric-cell" style="text-align: right">6</td>
+<td class="metric-cell">1,783</td>
+<td class="metric-cell">291</td>
+<td class="metric-cell">65</td>
+</tr>
+<tr>
+<td class="rank-col">10 <span class="diff-neg">▼ +3</span></td>
+<td class="event-cell"><span class="event-flag">🇷🇺</span> Russia</td>
+<td class="metric-cell" style="text-align: right">6</td>
+<td class="metric-cell">1,625</td>
+<td class="metric-cell">227</td>
+<td class="metric-cell">68</td>
+</tr></tbody>
+</table>
+</div>
+<div class="table-note">
+<em>Выбыли из регионального топ-10: <strong>Oregon, USA</strong> (1736 pts, 11-е место), <strong>Massachusetts, USA</strong> (1505 pts, 12-е место).</em>
+</div>
+</section>
+<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 60px 0;"/>
+<!-- Section 3A: US States -->
+<section class="section">
+<h2 class="section-title">Топ-10 штатов США</h2>
+<p>Внутри США выделяются два явных центра развития. <strong>Калифорния</strong> удерживает лидерство по "спортивному весу" (5472 начисленных поинтов) и привлекательности для танцоров (616 уникальных танцоров получили тут поинты в 2026 году), являясь главным хабом для опытных танцоров.</p>
+<p>В то же время <strong>Техас</strong> сохраняет самую высокую динамику развития: именно здесь появилось больше всего новых танцоров WSDC (130 человека) и зафиксирован высокий показатель уникальных танцоров, получивших тут поинты (469 танцора).</p>
+<div class="table-scroll">
+<table class="rank-table">
+<thead>
+<tr>
+<th style="width: 30px">#</th>
+<th>Штат</th>
+<th style="text-align: right">Events</th>
+<th style="text-align: right">Points</th>
+<th style="text-align: right">Unique</th>
+<th style="text-align: right">New</th>
+</tr>
+</thead>
+<tbody><tr>
+<td class="rank-col top-3">1</td>
+<td class="event-cell">California</td>
+<td class="metric-cell" style="text-align: right">13</td>
+<td class="metric-cell">5,883</td>
+<td class="metric-cell">652</td>
+<td class="metric-cell">112</td>
+</tr>
+<tr>
+<td class="rank-col top-3">2</td>
+<td class="event-cell">Texas</td>
+<td class="metric-cell" style="text-align: right">8</td>
+<td class="metric-cell">3,012</td>
+<td class="metric-cell">457</td>
+<td class="metric-cell">105</td>
+</tr>
+<tr>
+<td class="rank-col top-3">3</td>
+<td class="event-cell">Florida</td>
+<td class="metric-cell" style="text-align: right">6</td>
+<td class="metric-cell">1,783</td>
+<td class="metric-cell">291</td>
+<td class="metric-cell">65</td>
+</tr>
+<tr>
+<td class="rank-col">4</td>
+<td class="event-cell">Oregon</td>
+<td class="metric-cell" style="text-align: right">4</td>
+<td class="metric-cell">1,580</td>
+<td class="metric-cell">279</td>
+<td class="metric-cell">57</td>
+</tr>
+<tr>
+<td class="rank-col">5 <span class="diff-pos">▲ +1</span></td>
+<td class="event-cell">North Carolina</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,331</td>
+<td class="metric-cell">235</td>
+<td class="metric-cell">44</td>
+</tr>
+<tr>
+<td class="rank-col">6 <span class="diff-pos">▲ +5</span></td>
+<td class="event-cell">Washington</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,281</td>
+<td class="metric-cell">230</td>
+<td class="metric-cell">30</td>
+</tr>
+<tr>
+<td class="rank-col">7 <span class="diff-neg">▼ +2</span></td>
+<td class="event-cell">Massachusetts</td>
+<td class="metric-cell" style="text-align: right">4</td>
+<td class="metric-cell">1,212</td>
+<td class="metric-cell">247</td>
+<td class="metric-cell">38</td>
+</tr>
+<tr>
+<td class="rank-col">8 <span class="diff-neg">▼ +1</span></td>
+<td class="event-cell">Illinois</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,196</td>
+<td class="metric-cell">238</td>
+<td class="metric-cell">43</td>
+</tr>
+<tr>
+<td class="rank-col">9 <span class="diff-pos">▲ +1</span></td>
+<td class="event-cell">Arizona</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,134</td>
+<td class="metric-cell">207</td>
+<td class="metric-cell">14</td>
+</tr>
+<tr>
+<td class="rank-col">10 <span class="diff-neg">▼ +2</span></td>
+<td class="event-cell">Georgia</td>
+<td class="metric-cell" style="text-align: right">2</td>
+<td class="metric-cell">1,087</td>
+<td class="metric-cell">206</td>
+<td class="metric-cell">29</td>
+</tr></tbody>
+</table>
+</div>
+<div class="table-note" style="margin-top: 12px;">
+<em>Выбыли из топ-10 штатов: <strong>District of Columbia</strong> (ивенты перенесены в Virginia / Herndon). Top-10 теперь включает Virginia и обновлённую North Carolina.</em>
+</div>
+</section>
+<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 60px 0;"/>
+<!-- Section 3B: European Countries -->
+<section class="section">
+<h2 class="section-title">Топ-10 европейских стран</h2>
+<p><strong>Франция</strong> лидирует по поинтам (4280) и имеет больше уникальных участников (600), опережая <strong>Германию</strong> (577 уникальных). <strong>Германия</strong> лидирует по количеству новых танцоров, получивших свои первые поинты именно там (170 человек), опережая <strong>Францию</strong> (163) и <strong>Швецию</strong> (111).</p>
+<p><strong>Швеция</strong> (2864 поинтов) показывает впечатляющие результаты для страны с относительно небольшим населением, привлекая 467 уникальных танцоров. <strong>Россия</strong> выделяется интересной особенностью: при 7 ивентах и 2037 поинтах, уникальных танцоров всего 256  -  это указывает на активное локальное комьюнити, где одни и те же люди посещают локальные ивенты.</p>
+<div class="table-scroll">
+<table class="rank-table">
+<thead>
+<tr>
+<th style="width: 30px">#</th>
+<th>Страна</th>
+<th style="text-align: right">Events</th>
+<th style="text-align: right">Points</th>
+<th style="text-align: right">Unique</th>
+<th style="text-align: right">New</th>
+</tr>
+</thead>
+<tbody><tr>
+<td class="rank-col top-3">1 <span class="diff-pos">▲ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇩🇪</span> Germany</td>
+<td class="metric-cell" style="text-align: right">14</td>
+<td class="metric-cell">5,042</td>
+<td class="metric-cell">766</td>
+<td class="metric-cell">240</td>
+</tr>
+<tr>
+<td class="rank-col top-3">2 <span class="diff-neg">▼ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇫🇷</span> France</td>
+<td class="metric-cell" style="text-align: right">12</td>
+<td class="metric-cell">4,882</td>
+<td class="metric-cell">663</td>
+<td class="metric-cell">200</td>
+</tr>
+<tr>
+<td class="rank-col top-3">3</td>
+<td class="event-cell"><span class="event-flag">🇸🇪</span> Sweden</td>
+<td class="metric-cell" style="text-align: right">8</td>
+<td class="metric-cell">3,060</td>
+<td class="metric-cell">497</td>
+<td class="metric-cell">126</td>
+</tr>
+<tr>
+<td class="rank-col">4</td>
+<td class="event-cell"><span class="event-flag">🇵🇱</span> Poland</td>
+<td class="metric-cell" style="text-align: right">5</td>
+<td class="metric-cell">2,454</td>
+<td class="metric-cell">394</td>
+<td class="metric-cell">102</td>
+</tr>
+<tr>
+<td class="rank-col">5 <span class="diff-pos">▲ +2</span></td>
+<td class="event-cell"><span class="event-flag">🇭🇺</span> Hungary</td>
+<td class="metric-cell" style="text-align: right">4</td>
+<td class="metric-cell">2,056</td>
+<td class="metric-cell">346</td>
+<td class="metric-cell">48</td>
+</tr>
+<tr>
+<td class="rank-col">6</td>
+<td class="event-cell"><span class="event-flag">🇬🇧</span> United Kingdom</td>
+<td class="metric-cell" style="text-align: right">7</td>
+<td class="metric-cell">2,040</td>
+<td class="metric-cell">383</td>
+<td class="metric-cell">78</td>
+</tr>
+<tr>
+<td class="rank-col">7 <span class="diff-neg">▼ +2</span></td>
+<td class="event-cell"><span class="event-flag">🇷🇺</span> Russia</td>
+<td class="metric-cell" style="text-align: right">6</td>
+<td class="metric-cell">1,625</td>
+<td class="metric-cell">227</td>
+<td class="metric-cell">68</td>
+</tr>
+<tr>
+<td class="rank-col">8</td>
+<td class="event-cell"><span class="event-flag">🇦🇹</span> Austria</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">1,185</td>
+<td class="metric-cell">239</td>
+<td class="metric-cell">58</td>
+</tr>
+<tr>
+<td class="rank-col">9 <span class="diff-pos">▲ +3</span></td>
+<td class="event-cell"><span class="event-flag">🇮🇹</span> Italy</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">944</td>
+<td class="metric-cell">220</td>
+<td class="metric-cell">51</td>
+</tr>
+<tr>
+<td class="rank-col">10 <span class="diff-neg">▼ +1</span></td>
+<td class="event-cell"><span class="event-flag">🇫🇮</span> Finland</td>
+<td class="metric-cell" style="text-align: right">3</td>
+<td class="metric-cell">922</td>
+<td class="metric-cell">169</td>
+<td class="metric-cell">36</td>
+</tr></tbody>
+</table>
+</div>
+<div class="table-note" style="margin-top: 12px;">
+<em>Выбыли из топ-10: <strong>Italy</strong> (449 pts в 2025, 545 pts, 12-е место в 2026).</em>
+</div>
+</section>
+<hr style="border: 0; border-top: 1px solid var(--border-color); margin: 60px 0;"/>
+<!-- Section: Patterns -->
+<section class="section">
+<h2 class="section-title">Паттерны регионального развития</h2>
+<p>Разбор региональных рейтингов показывает интересную закономерность: разные регионы развиваются по разным моделям. Понимание этих паттернов помогает увидеть, как формируется танцевальная активность в разных частях мира.</p>
+<p>При анализе регионов выявляется интересная закономерность: не все регионы развиваются одинаково. Можно выделить два основных паттерна концентрации танцевальной активности.</p>
+<p><strong>Концентрированная модель</strong>  -  активность сфокусирована в одном доминирующем центре, вокруг которого группируются небольшие ивенты. Яркие примеры:</p>
+<ul style="margin-left: 20px; margin-bottom: 24px; max-width: 700px;">
+<li style="margin-bottom: 12px;"><strong>Венгрия</strong>: Будапешт (1,934 поинтов, 4 ивента) практически полностью определяет активность страны</li>
+<li style="margin-bottom: 12px;"><strong>Швеция</strong>: Стокгольм (2,069 поинтов, 5 ивентов) является не только лидером страны, но и лидером мирового рейтинга городов</li>
+</ul>
+<p>В таких регионах один сильный центр становится локомотивом развития всего WSDC сообщества.</p>
+<p><strong>Распределенная модель</strong>  -  активность распределена между несколькими крупными центрами. Примеры:</p>
+<ul style="margin-left: 20px; margin-bottom: 24px; max-width: 700px;">
+<li style="margin-bottom: 12px;"><strong>Франция</strong> (4,280 поинтов, 11 ивентов): несколько значимых городов, каждый из которых вносит существенный вклад</li>
+<li style="margin-bottom: 12px;"><strong>Германия</strong> (3,843 поинтов, 10 ивентов): Фрайбург входит в топ-10 городов мира, но активность развита и в других городах страны</li>
+<li style="margin-bottom: 12px;"><strong>Калифорния</strong> (5,472 поинтов, 12 ивентов): Сан-Франциско и другие города штата вносят свой вклад в общую активность</li>
+</ul>
+<p>Оба паттерна показывают успех, но отражают разные стратегии развития комьюнити. Концентрированная модель позволяет создать один очень сильный центр, привлекающий международное внимание. Распределенная модель способствует развитию нескольких центров одновременно, делая регион более доступным для местных танцоров и создавая больше возможностей для роста комьюнити.</p>
+<div class="pull-quote" style="margin-top: 48px;">
+                География WSDC 2026 показывает динамичный ландшафт: от уникальных достижений отдельных городов до перераспределения сил между регионами. Европа усиливает позиции, а локальные комьюнити доказывают, что размер города не определяет его место в танцевальной карте мира.
+            </div>
+</section>
+<section class="article-engage" data-article-engage="" data-article-id="geo_2026_ru" data-lang="ru"></section>
+</article>
+</main>
+<footer class="article-footer">
+<div class="data-note">
+<strong>Источник данных:</strong> Анализ базы данных <a href="https://www.worldsdc.com/registry-points/" rel="noopener noreferrer" target="_blank">WSDC</a> за 2026 год.<br/><br/>
+<strong>Метрики:</strong><br/>
+            • <strong>Events</strong>  -  количество ивентов WSDC, проведенных в регионе/городе в 2026 году<br/>
+            • <strong>Points</strong>  -  набранные поинты в skill-level дивизионах (Newcomer, Novice, Intermediate, Advanced, All-Stars, Champions)<br/>
+            • <strong>Unique</strong>  -  количество уникальных танцоров, получивших поинты в регионе/городе (показывает уровень конкуренции и привлекательность региона/города: чем больше значение, тем выше конкуренция и разнообразие участников)<br/>
+            • <strong>New</strong>  -  новые танцоры, получившие первые поинты WSDC в указанном регионе/городе
+        </div>
+</footer>
+</div>
+<script>
+    if (window.twemoji && typeof window.twemoji.parse === "function") {
+        window.twemoji.parse(document.body);
+    }
+    
+    // Языковой переключатель для статей
+    (function() {
+        function getCurrentLanguage() {
+            // Сначала проверяем параметр URL (самый приоритетный источник)
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlLang = urlParams.get('lang');
+            if (urlLang && ['ru', 'en', 'es'].includes(urlLang)) {
+                return urlLang;
+            }
+
+            // Затем определяем язык по имени файла
+            const pathname = window.location.pathname;
+            if (pathname.includes('_en.html')) return 'en';
+            if (pathname.includes('_es.html')) return 'es';
+            if (pathname.includes('geo_2026.html')) return 'ru';
+
+            // Затем проверяем localStorage
+            const storedLang = localStorage.getItem('wsdc-lang');
+            if (storedLang && ['ru', 'en', 'es'].includes(storedLang)) {
+                return storedLang;
+            }
+
+            return 'ru';
+        }
+
+        function setLanguage(lang) {
+            localStorage.setItem('wsdc-lang', lang);
+            const url = new URL(window.location);
+            url.searchParams.set('lang', lang);
+            
+            // Перенаправление на соответствующую версию статьи
+            if (lang === 'ru') {
+                window.location.href = 'geo_2026.html?lang=ru';
+            } else if (lang === 'en') {
+                window.location.href = 'geo_2026_en.html?lang=en';
+            } else if (lang === 'es') {
+                window.location.href = 'geo_2026_es.html?lang=es';
+            }
+        }
+
+        function updateBackLink() {
+            const currentLang = getCurrentLanguage();
+            const backLink = document.getElementById('backLink');
+            if (backLink) {
+                backLink.href = `/?lang=${currentLang}`;
+            }
+        }
+
+        // Инициализация
+        const currentLang = getCurrentLanguage();
+        updateBackLink();
+
+        // Обработчики переключения языка
+        const langButtons = document.querySelectorAll('.language-switcher .lang-btn');
+        langButtons.forEach(btn => {
+            // Убираем все активные классы, затем добавляем нужный
+            btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
+            if (btn.dataset.lang === currentLang) {
+                btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
+            }
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const targetLang = btn.dataset.lang;
+                if (targetLang && targetLang !== currentLang) {
+                    setLanguage(targetLang);
+                }
+            });
+        });
+
+        // Tab switching for comments
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.comments-tab');
+            const panels = document.querySelectorAll('.comments-panel');
+            const infos = document.querySelectorAll('.comments-info');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+
+                    // Update tabs
+                    tabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // Update panels
+                    panels.forEach(p => p.classList.remove('active'));
+                    document.getElementById(targetTab + '-panel').classList.add('active');
+
+                    // Update info
+                    infos.forEach(i => i.style.display = 'none');
+                    const infoId = targetTab + '-info';
+                    const infoElement = document.getElementById(infoId);
+                    if (infoElement) {
+                        infoElement.style.display = 'block';
+                    }
+                });
+            });
+        });
+    })();
+</script>
+<script defer="" src="static/js/site-chrome.js"></script>
+<script>
+    (function() {
+      var urlParams = new URLSearchParams(window.location.search);
+      var urlLang = urlParams.get('lang');
+      if (urlLang && ['ru', 'en', 'es'].includes(urlLang)) {
+        localStorage.setItem('wsdc-lang', urlLang);
+      }
+    })();
+  </script>
+<script defer="" src="static/js/article-engage.js?v=20260829d"></script>
+</body>
+</html>

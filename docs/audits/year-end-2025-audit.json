@@ -1,0 +1,535 @@
+{
+  "snapshot_at": "2026-12-16T19:42:37.130228+00:00",
+  "pipeline": "/Users/ania/.cursor/projects/python/wsdc-data-pipeline/data",
+  "files": {
+    "dancers_results_info.csv": {
+      "rows": 204198,
+      "mtime": "2026-12-14T10:45:25.994791"
+    },
+    "location_info.csv": {
+      "rows": 213,
+      "mtime": "2026-12-11T21:34:18.171038"
+    },
+    "skill_jj_rows": 173856
+  },
+  "definitions": {
+    "skill_jj": "Newcomer–Champions (+aliases), points>0",
+    "event_year": "WSDC event_year",
+    "region": "event_country continent map; NA=US+Canada; Europe includes Russia",
+    "new_dancers": "first Skill JJ points by (year,month); regional=first event in region"
+  },
+  "recomputed_kpis": {
+    "global_2025": {
+      "events": 172,
+      "unique_dancers": 5886,
+      "total_points": 58208.0,
+      "new_dancers": 2415
+    },
+    "global_2024": {
+      "events": 139,
+      "unique_dancers": 5048,
+      "total_points": 45942.0,
+      "new_dancers": 1933
+    },
+    "na_2025": {
+      "events": 84,
+      "unique_dancers": 2800,
+      "total_points": 28600.0,
+      "new_dancers": 1034
+    },
+    "na_2024": {
+      "events": 77,
+      "unique_dancers": 2654,
+      "total_points": 25386.0,
+      "new_dancers": 942
+    },
+    "eu_2025": {
+      "events": 73,
+      "unique_dancers": 2835,
+      "total_points": 26172.0,
+      "new_dancers": 1205
+    },
+    "eu_2024": {
+      "events": 50,
+      "unique_dancers": 2229,
+      "total_points": 18012.0,
+      "new_dancers": 861
+    },
+    "na_div_2025": {
+      "Advanced": 4903,
+      "All-Stars": 3372,
+      "Champions": 672,
+      "Intermediate": 6838,
+      "Newcomer": 2964,
+      "Novice": 9851
+    },
+    "eu_div_2025": {
+      "Advanced": 3867,
+      "All-Stars": 2088,
+      "Champions": 188,
+      "Intermediate": 5845,
+      "Newcomer": 4620,
+      "Novice": 9564
+    },
+    "top_cities": [
+      {
+        "event_city": "Stockholm",
+        "event_country": "Sweden",
+        "events": 5,
+        "points": 2069,
+        "unique_dancers": 368,
+        "new_dancers": 68
+      },
+      {
+        "event_city": "Budapest",
+        "event_country": "Hungary",
+        "events": 4,
+        "points": 1934,
+        "unique_dancers": 337,
+        "new_dancers": 76
+      },
+      {
+        "event_city": "Dallas",
+        "event_country": "United States",
+        "events": 3,
+        "points": 1360,
+        "unique_dancers": 261,
+        "new_dancers": 53
+      },
+      {
+        "event_city": "San Francisco",
+        "event_country": "United States",
+        "events": 2,
+        "points": 1292,
+        "unique_dancers": 220,
+        "new_dancers": 28
+      },
+      {
+        "event_city": "Lyon",
+        "event_country": "France",
+        "events": 3,
+        "points": 1248,
+        "unique_dancers": 213,
+        "new_dancers": 47
+      },
+      {
+        "event_city": "Chicago",
+        "event_country": "United States",
+        "events": 3,
+        "points": 1178,
+        "unique_dancers": 246,
+        "new_dancers": 50
+      },
+      {
+        "event_city": "London",
+        "event_country": "United Kingdom",
+        "events": 3,
+        "points": 1116,
+        "unique_dancers": 234,
+        "new_dancers": 47
+      },
+      {
+        "event_city": "Atlanta",
+        "event_country": "United States",
+        "events": 2,
+        "points": 1101,
+        "unique_dancers": 205,
+        "new_dancers": 34
+      },
+      {
+        "event_city": "Freiburg",
+        "event_country": "Germany",
+        "events": 2,
+        "points": 1088,
+        "unique_dancers": 208,
+        "new_dancers": 35
+      },
+      {
+        "event_city": "Herndon",
+        "event_country": "United States",
+        "events": 2,
+        "points": 1083,
+        "unique_dancers": 201,
+        "new_dancers": 38
+      },
+      {
+        "event_city": "Phoenix",
+        "event_country": "United States",
+        "events": 3,
+        "points": 1082,
+        "unique_dancers": 207,
+        "new_dancers": 17
+      },
+      {
+        "event_city": "Austin",
+        "event_country": "United States",
+        "events": 4,
+        "points": 1067,
+        "unique_dancers": 220,
+        "new_dancers": 50
+      }
+    ],
+    "top_states": [
+      {
+        "event_state": "California",
+        "events": 12,
+        "points": 5472,
+        "unique_dancers": 616,
+        "new_dancers": 95
+      },
+      {
+        "event_state": "Texas",
+        "events": 9,
+        "points": 3206,
+        "unique_dancers": 469,
+        "new_dancers": 130
+      },
+      {
+        "event_state": "Florida",
+        "events": 6,
+        "points": 1741,
+        "unique_dancers": 319,
+        "new_dancers": 76
+      },
+      {
+        "event_state": "Oregon",
+        "events": 5,
+        "points": 1736,
+        "unique_dancers": 316,
+        "new_dancers": 83
+      },
+      {
+        "event_state": "Massachusetts",
+        "events": 4,
+        "points": 1505,
+        "unique_dancers": 286,
+        "new_dancers": 54
+      },
+      {
+        "event_state": "North Carolina",
+        "events": 3,
+        "points": 1363,
+        "unique_dancers": 242,
+        "new_dancers": 61
+      },
+      {
+        "event_state": "Illinois",
+        "events": 3,
+        "points": 1178,
+        "unique_dancers": 246,
+        "new_dancers": 50
+      },
+      {
+        "event_state": "Georgia",
+        "events": 2,
+        "points": 1101,
+        "unique_dancers": 205,
+        "new_dancers": 34
+      },
+      {
+        "event_state": "Virginia",
+        "events": 2,
+        "points": 1083,
+        "unique_dancers": 201,
+        "new_dancers": 38
+      },
+      {
+        "event_state": "Arizona",
+        "events": 3,
+        "points": 1082,
+        "unique_dancers": 207,
+        "new_dancers": 17
+      },
+      {
+        "event_state": "Washington",
+        "events": 2,
+        "points": 965,
+        "unique_dancers": 188,
+        "new_dancers": 35
+      },
+      {
+        "event_state": "Colorado",
+        "events": 3,
+        "points": 916,
+        "unique_dancers": 183,
+        "new_dancers": 41
+      }
+    ],
+    "top_eu": [
+      {
+        "event_country": "France",
+        "events": 11,
+        "points": 4280,
+        "unique_dancers": 600,
+        "new_dancers": 163
+      },
+      {
+        "event_country": "Germany",
+        "events": 10,
+        "points": 3843,
+        "unique_dancers": 577,
+        "new_dancers": 170
+      },
+      {
+        "event_country": "Sweden",
+        "events": 8,
+        "points": 2864,
+        "unique_dancers": 467,
+        "new_dancers": 121
+      },
+      {
+        "event_country": "Poland",
+        "events": 5,
+        "points": 2393,
+        "unique_dancers": 402,
+        "new_dancers": 108
+      },
+      {
+        "event_country": "Russia",
+        "events": 7,
+        "points": 2037,
+        "unique_dancers": 256,
+        "new_dancers": 95
+      },
+      {
+        "event_country": "United Kingdom",
+        "events": 7,
+        "points": 2012,
+        "unique_dancers": 369,
+        "new_dancers": 97
+      },
+      {
+        "event_country": "Hungary",
+        "events": 4,
+        "points": 1934,
+        "unique_dancers": 337,
+        "new_dancers": 76
+      },
+      {
+        "event_country": "Austria",
+        "events": 3,
+        "points": 1103,
+        "unique_dancers": 227,
+        "new_dancers": 56
+      },
+      {
+        "event_country": "Finland",
+        "events": 3,
+        "points": 1037,
+        "unique_dancers": 194,
+        "new_dancers": 56
+      },
+      {
+        "event_country": "Spain",
+        "events": 3,
+        "points": 897,
+        "unique_dancers": 200,
+        "new_dancers": 59
+      },
+      {
+        "event_country": "Norway",
+        "events": 2,
+        "points": 710,
+        "unique_dancers": 152,
+        "new_dancers": 38
+      },
+      {
+        "event_country": "Italy",
+        "events": 1,
+        "points": 545,
+        "unique_dancers": 116,
+        "new_dancers": 18
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "article": "overview",
+      "claim_id": "ov_global_dancers",
+      "metric": "unique_dancers",
+      "stated": 5903,
+      "recomputed": 5886,
+      "delta": -17.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "overview",
+      "claim_id": "ov_global_points",
+      "metric": "points",
+      "stated": 58211,
+      "recomputed": 58208.0,
+      "delta": -3.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "overview",
+      "claim_id": "ov_global_new",
+      "metric": "new",
+      "stated": 2421,
+      "recomputed": 2415,
+      "delta": -6.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "overview",
+      "claim_id": "ov_eu_dancers",
+      "metric": "eu unique",
+      "stated": 2839,
+      "recomputed": 2835,
+      "delta": -4.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "overview",
+      "claim_id": "ov_eu_new",
+      "metric": "eu new",
+      "stated": 1202,
+      "recomputed": 1205,
+      "delta": 3.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "overview",
+      "claim_id": "ov_na_dancers",
+      "metric": "na unique",
+      "stated": 2805,
+      "recomputed": 2800,
+      "delta": -5.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "overview",
+      "claim_id": "ov_tx_points",
+      "metric": "Texas points",
+      "stated": 3063,
+      "recomputed": 3206.0,
+      "delta": 143.0,
+      "status": "drift",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "overview",
+      "claim_id": "ov_dc_points",
+      "metric": "DC points",
+      "stated": 1410,
+      "recomputed": null,
+      "delta": null,
+      "status": "unknown",
+      "severity": "critical",
+      "note": "DC remapped; Virginia=1083"
+    },
+    {
+      "article": "geo",
+      "claim_id": "geo_city_dc",
+      "metric": "Washington DC city points",
+      "stated": 1410,
+      "recomputed": null,
+      "delta": null,
+      "status": "unknown",
+      "severity": "critical",
+      "note": "no 2025 Skill JJ rows for city Washington; Herndon=1083"
+    },
+    {
+      "article": "geo",
+      "claim_id": "geo_city_phoenix",
+      "metric": "Phoenix points",
+      "stated": 1225,
+      "recomputed": 1082.0,
+      "delta": -143.0,
+      "status": "FAIL",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "geo",
+      "claim_id": "geo_state_tx",
+      "metric": "Texas points",
+      "stated": 3063,
+      "recomputed": 3206.0,
+      "delta": 143.0,
+      "status": "drift",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "geo",
+      "claim_id": "geo_state_nc",
+      "metric": "NC points",
+      "stated": 990,
+      "recomputed": 1363.0,
+      "delta": 373.0,
+      "status": "FAIL",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "geo",
+      "claim_id": "geo_state_az",
+      "metric": "AZ points",
+      "stated": 1225,
+      "recomputed": 1082.0,
+      "delta": -143.0,
+      "status": "FAIL",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "geo",
+      "claim_id": "geo_ca_unique",
+      "metric": "CA unique",
+      "stated": 619,
+      "recomputed": 616,
+      "delta": -3.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "events",
+      "claim_id": "ev_budafest",
+      "metric": "BudaFest points",
+      "stated": 766,
+      "recomputed": 766.0,
+      "delta": 0.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "events",
+      "claim_id": "ev_www",
+      "metric": "Wild Wild Westie",
+      "stated": 709,
+      "recomputed": 709.0,
+      "delta": 0.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": ""
+    },
+    {
+      "article": "dancers",
+      "claim_id": "dn_top1_points",
+      "metric": "top dancer points",
+      "stated": 160.0,
+      "recomputed": 160.0,
+      "delta": 0.0,
+      "status": "OK",
+      "severity": "critical",
+      "note": "Kristen Wallace"
+    }
+  ],
+  "patch_applied": true
+}
