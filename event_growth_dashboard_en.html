@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="static/css/ui-primitives.css">
   <link rel="stylesheet" href="static/css/site-chrome.css?v=20261106d">
   <link rel="stylesheet" href="static/css/dashboard-shell.css">
-  <link rel="stylesheet" href="static/css/eg-dynamics.css?v=20261219fs">
+  <link rel="stylesheet" href="static/css/eg-dynamics.css?v=20261219ft">
   <link rel="stylesheet" href="static/vendor/maplibre/maplibre-gl.css">
   <script src="static/js/analytics.js" defer></script>
   <meta property="og:type" content="website">
@@ -90,7 +90,7 @@
     .filter-field--trend .filter-label {
       margin: 0;
     }
-    /* Left of the year select, 16px gap before the year control. */
+    /* Year left, Advanced analytics to its right with a 16px gap. */
     .filter-field--year {
       display: flex;
       flex-direction: row;
@@ -1241,12 +1241,12 @@
 
       <div class="filters">
         <div class="filter-field filter-field--year">
+          <select id="yearSelect" class="wsdc-select" aria-label="Year"></select>
           <button type="button" class="kpi-pill dyn-adv-pill" id="dynAdvBtn" hidden
             aria-pressed="false" aria-controls="dynLayer"
             title="Multi-year advanced analytics">
             <span class="lbl">Advanced analytics</span>
           </button>
-          <select id="yearSelect" class="wsdc-select" aria-label="Year"></select>
         </div>
         <div class="filter-field filter-field--trend">
           <span class="filter-label" id="trendFilterLabel">Event trend</span>
@@ -1485,8 +1485,8 @@
   <script src="static/js/wsdc-select.js?v=20261219fr"></script>
   <script src="static/js/eg_venue_helpers.js?v=20261031-eg"></script>
   <script src="static/js/wsdc_city_venue.js?v=20261114b"></script>
-  <script src="static/js/eg_dynamics.js?v=20261219fs"></script>
-  <script src="static/js/eg_dynamics_panel.js?v=20261219fs"></script>
+  <script src="static/js/eg_dynamics.js?v=20261219ft"></script>
+  <script src="static/js/eg_dynamics_panel.js?v=20261219ft"></script>
   <script>
 (function () {
   "use strict";
