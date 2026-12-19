@@ -35,19 +35,33 @@
     roles: ["Leader", "Follower"]
   };
 
+  // Soft modern categorical (approx-equal lightness; distinct hues).
   var PALETTE = [
-    "#2563eb",
-    "#059669",
-    "#d97706",
-    "#7c3aed",
-    "#db2777",
-    "#0d9488",
-    "#ca8a04",
-    "#4f46e5"
+    "#5B8FF9",
+    "#5AD8A6",
+    "#F6BD16",
+    "#6F5EF9",
+    "#6DC8EC",
+    "#945FB9",
+    "#FF9845",
+    "#1E9493"
   ];
-  var TOTAL_COLOR = "#111827";
-  var OTHER_COLOR = "#9ca3af";
-  var AVG_COLOR = "#6b7280";
+
+  /**
+   * Division lines on event Leader/Follower cards.
+   * Pastel, but hue-spaced (no adjacent greens / blue–violet cluster).
+   */
+  var DIVISION_PALETTE = {
+    Newcomer: "#8FA4B8",
+    Novice: "#D4B45A",
+    Intermediate: "#7EC8A3",
+    Advanced: "#6BA3D6",
+    "All-Star": "#B89AD9",
+    Champions: "#E29AB8"
+  };
+  var TOTAL_COLOR = "#1e293b";
+  var OTHER_COLOR = "#94a3b8";
+  var AVG_COLOR = "#64748b";
 
   function parseThroughYearMonth(dataThrough) {
     var s = String(dataThrough || "");
@@ -59,6 +73,23 @@
   function isPartialYear(year, dataThrough) {
     var through = parseThroughYearMonth(dataThrough);
     return !!(through && Number(year) === through.year);
+  }
+
+  /**
+   * Month (1–12) from which an open To-year may be used for period deltas /
+   * What-changed drivers. Before that, KPI + event/edition views still work;
+   * comparing a full From year to a thin YTD slice is misleading.
+   */
+  var PERIOD_COMPARE_MIN_MONTH = 9;
+
+  /**
+   * True when From→To period comparisons (Δ, What changed) are meaningful.
+   * Closed To years are always ready; the open year unlocks from September.
+   */
+  function periodCompareReady(toYear, dataThrough) {
+    if (!isPartialYear(toYear, dataThrough)) return true;
+    var through = parseThroughYearMonth(dataThrough);
+    return !!(through && through.month >= PERIOD_COMPARE_MIN_MONTH);
   }
 
   function yearsInRange(fromY, toY) {
@@ -467,6 +498,36 @@
     return out;
   }
 
+  /** Normalize venue strings so "Alte Kongresshalle, Munich" ≡ "Alte Kongresshalle". */
+  function normalizeHotelName(h) {
+    return String(h || "")
+      .toLowerCase()
+      .replace(/&/g, " and ")
+      .replace(/[\/|,;]+/g, " ")
+      .replace(/\b(hotel|the|venue)\b/g, " ")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function hotelNamesEquivalent(a, b) {
+    var na = normalizeHotelName(a);
+    var nb = normalizeHotelName(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    if (na.indexOf(nb) >= 0 || nb.indexOf(na) >= 0) return true;
+    var ta = na.split(" ").filter(Boolean);
+    var tb = nb.split(" ").filter(Boolean);
+    if (!ta.length || !tb.length) return false;
+    var setB = {};
+    tb.forEach(function (t) { setB[t] = true; });
+    var inter = 0;
+    ta.forEach(function (t) { if (setB[t]) inter += 1; });
+    var union = {};
+    ta.concat(tb).forEach(function (t) { union[t] = true; });
+    return inter / Object.keys(union).length >= 0.6;
+  }
+
   function editionFlags(edition, prevEdition, tiersRow, prevTiersRow, rules) {
     rules = rules || DYNAMICS_RULES;
     var flags = [];
@@ -484,13 +545,17 @@
       var km = haversineKm(
         prevEdition.lat, prevEdition.lon, edition.lat, edition.lon
       );
-      var hotelChanged = !!(prevEdition.hotel && edition.hotel &&
-        String(prevEdition.hotel).toLowerCase() !== String(edition.hotel).toLowerCase());
-      if ((km != null && km >= rules.venueMoveKm) || hotelChanged) {
+      var sameHotel = hotelNamesEquivalent(prevEdition.hotel, edition.hotel);
+      var hotelChanged = !!(prevEdition.hotel && edition.hotel && !sameHotel);
+      // Prefer coordinates: ignore hotel-string noise when still at the same spot.
+      // Hotel rename alone only counts when distance is unknown.
+      var movedFar = km != null && km >= rules.venueMoveKm;
+      var renamedNoCoords = hotelChanged && km == null;
+      if (movedFar || renamedNoCoords) {
         flags.push({
           id: "venue_move",
           label: "Venue changed",
-          detail: km != null
+          detail: movedFar
             ? (Math.round(km) + " km" + (hotelChanged ? "; hotel changed" : ""))
             : "Hotel changed"
         });
@@ -512,19 +577,24 @@
 
     var cur = divisionCounts(tiersRow, null);
     var prev = divisionCounts(prevTiersRow, null);
+    // One cause chip for division drops (not one per division).
+    var dropParts = [];
     DYNAMICS_RULES.divisions.forEach(function (div) {
       var c = cur[div] || 0;
       var p = prev[div] || 0;
       if (p < rules.divisionMinCount) return;
       if (c <= p * (1 - rules.divisionDropPct)) {
         var pct = p ? Math.round((1 - c / p) * 100) : 0;
-        flags.push({
-          id: "div_drop_" + div,
-          label: div + " drop",
-          detail: c + " vs " + p + " (−" + pct + "%)"
-        });
+        dropParts.push(div + " " + c + " vs " + p + " (−" + pct + "%)");
       }
     });
+    if (dropParts.length) {
+      flags.push({
+        id: "div_drop",
+        label: "Division drop",
+        detail: dropParts.join("; ")
+      });
+    }
 
     var L = 0;
     var F = 0;
@@ -588,38 +658,44 @@
         return Number(a.year) - Number(b.year) ||
           Number(a.month) - Number(b.month);
       });
-    // Include the open/partial year in the edition average (same rule as period averages).
+    // One edition ≈ one year: do not treat the open calendar year as YTD here.
     var sum = 0;
     rows.forEach(function (e) {
       sum += Number(e.competitors) || 0;
     });
     var avg = rows.length ? sum / rows.length : null;
-    return {
-      editions: rows.map(function (e) {
-        var n = Number(e.competitors);
-        if (!isFinite(n)) n = 0;
-        return {
-          event_id: e.event_id,
-          name: e.name,
-          year: e.year,
-          month: e.month,
-          start: e.start,
-          entries: n,
-          partial: isPartialYear(e.year, dataThrough),
-          deltaFromAvg: avg != null ? n - avg : null,
-          pctFromAvg: avg ? (n - avg) / avg : null,
-          hotel: e.hotel || null,
-          lat: e.lat,
-          lon: e.lon,
-          city: e.city,
-          country: e.country,
-          continent: e.continent,
-          gap_flag: e.gap_flag || null,
-          prev: e.prev || null
-        };
-      }),
-      average: avg
-    };
+    var mapped = rows.map(function (e, i) {
+      var n = Number(e.competitors);
+      if (!isFinite(n)) n = 0;
+      var prevN = null;
+      if (i > 0) {
+        prevN = Number(rows[i - 1].competitors);
+        if (!isFinite(prevN)) prevN = null;
+      }
+      var deltaPrev = prevN != null ? n - prevN : null;
+      return {
+        event_id: e.event_id,
+        name: e.name,
+        year: e.year,
+        month: e.month,
+        start: e.start,
+        entries: n,
+        partial: false,
+        deltaFromPrev: deltaPrev,
+        pctFromPrev: prevN ? deltaPrev / prevN : null,
+        deltaFromAvg: avg != null ? n - avg : null,
+        pctFromAvg: avg ? (n - avg) / avg : null,
+        hotel: e.hotel || null,
+        lat: e.lat,
+        lon: e.lon,
+        city: e.city,
+        country: e.country,
+        continent: e.continent,
+        gap_flag: e.gap_flag || null,
+        prev: e.prev || null
+      };
+    });
+    return { editions: mapped, average: avg };
   }
 
   function editionCauseFlags(edition, prevEdition, tiersRow, prevTiersRow, allEditions) {
@@ -628,6 +704,7 @@
       return f.id === "venue_move" ||
         f.id === "date_shift" ||
         f.id === "gap" ||
+        f.id === "div_drop" ||
         String(f.id).indexOf("div_drop_") === 0;
     });
     var concurrent = concurrentEditions(edition, allEditions);
@@ -669,21 +746,96 @@
   }
 
   function sparklinePath(values, w, h, pad) {
+    return sparklineModel(values, w, h, pad).path;
+  }
+
+  /**
+   * Gray sparkline geometry + min/max marks.
+   * `values` may be numbers or `{ year, v }`. Null / missing entries keep their
+   * slot on the x-axis and break the path (same gap rule as main charts).
+   */
+  function sparklineModel(values, w, h, pad) {
     pad = pad == null ? 2 : pad;
-    var vals = (values || []).map(function (v) {
-      return isFinite(Number(v)) ? Number(v) : 0;
+    var slots = [];
+    (values || []).forEach(function (item, i) {
+      if (item != null && typeof item === "object") {
+        var ov = item.v != null ? item.v : item.value;
+        var missing = !!(item.missing) || ov == null || !isFinite(Number(ov));
+        slots.push({
+          year: item.year != null ? item.year : i,
+          v: missing ? null : Number(ov)
+        });
+        return;
+      }
+      if (item != null && isFinite(Number(item))) {
+        slots.push({ year: i, v: Number(item) });
+      } else {
+        slots.push({ year: i, v: null });
+      }
     });
-    if (!vals.length) return "";
+    var finite = slots.filter(function (p) { return p.v != null; });
+    if (!finite.length) {
+      return { path: "", marks: [], min: null, max: null, avg: null, n: 0 };
+    }
+    var vals = finite.map(function (p) { return p.v; });
     var min = Math.min.apply(null, vals);
     var max = Math.max.apply(null, vals);
+    var sum = 0;
+    vals.forEach(function (v) { sum += v; });
+    var avg = sum / vals.length;
     var span = max - min || 1;
     var plotW = w - pad * 2;
     var plotH = h - pad * 2;
-    return vals.map(function (v, i) {
-      var x = pad + (vals.length === 1 ? plotW / 2 : (i / (vals.length - 1)) * plotW);
+    var nSlots = slots.length;
+    function xy(v, i) {
+      var x = pad + (nSlots === 1 ? plotW / 2 : (i / (nSlots - 1)) * plotW);
       var y = pad + plotH - ((v - min) / span) * plotH;
-      return (i ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1);
-    }).join(" ");
+      return { x: x, y: y };
+    }
+    // Break the path across missing years (new M after each gap).
+    var pathParts = [];
+    var penDown = false;
+    slots.forEach(function (slot, i) {
+      if (slot.v == null) {
+        penDown = false;
+        return;
+      }
+      var p = xy(slot.v, i);
+      pathParts.push((penDown ? "L" : "M") + p.x.toFixed(1) + "," + p.y.toFixed(1));
+      penDown = true;
+    });
+    var minI = -1;
+    var maxI = -1;
+    slots.forEach(function (slot, i) {
+      if (slot.v == null) return;
+      if (minI < 0 || slot.v < slots[minI].v) minI = i;
+      if (maxI < 0 || slot.v > slots[maxI].v) maxI = i;
+    });
+    var marks = [];
+    function markAt(i, kind) {
+      var p = xy(slots[i].v, i);
+      marks.push({
+        x: p.x,
+        y: p.y,
+        kind: kind,
+        v: slots[i].v,
+        year: slots[i].year
+      });
+    }
+    if (minI === maxI) {
+      markAt(minI, "both");
+    } else {
+      markAt(minI, "min");
+      markAt(maxI, "max");
+    }
+    return {
+      path: pathParts.join(" "),
+      marks: marks,
+      min: min,
+      max: max,
+      avg: avg,
+      n: finite.length
+    };
   }
 
   function lineChartModel(seriesList, opts) {
@@ -709,10 +861,15 @@
     });
     // Always anchor at zero so small swings are not drawn as crashes.
     var min = 0;
-    var max = allVals.length ? Math.max.apply(null, allVals) : 1;
-    if (max <= 0) max = 1;
-    var yPad = max * 0.08;
-    max += yPad;
+    var max;
+    if (opts.yMax != null && isFinite(opts.yMax) && Number(opts.yMax) > 0) {
+      // Caller-supplied scale (e.g. synced Leader/Follower cards) — already padded.
+      max = Number(opts.yMax);
+    } else {
+      max = allVals.length ? Math.max.apply(null, allVals) : 1;
+      if (max <= 0) max = 1;
+      max += max * 0.08;
+    }
     var plotW = w - padL - padR;
     var plotH = h - padT - padB;
     function xAt(i, n) {
@@ -801,6 +958,11 @@
 
   function colorForIndex(i) {
     return PALETTE[i % PALETTE.length];
+  }
+
+  function colorForDivision(div, fallbackIndex) {
+    if (div && DIVISION_PALETTE[div]) return DIVISION_PALETTE[div];
+    return colorForIndex(fallbackIndex || 0);
   }
 
   function emptyDriverParts() {
@@ -898,6 +1060,10 @@
         end: null,
         abs: null,
         pct: null,
+        mode: null,
+        endpointAbs: null,
+        endpointStartYear: null,
+        endpointEndYear: null,
         isNew: false
       };
     }
@@ -910,6 +1076,8 @@
     var presentInStartYear = rows.some(function (p) {
       return p.year === rangeStartYear;
     });
+    // Δ = first→last active year in the selected From→To window
+    // (same span as What drove it / Whole period).
     return {
       startYear: start.year,
       endYear: end.year,
@@ -917,10 +1085,18 @@
       end: end.entries,
       abs: abs,
       pct: pct,
+      mode: "endpoints",
+      endpointAbs: abs,
+      endpointStartYear: start.year,
+      endpointEndYear: end.year,
       isNew: !presentInStartYear
     };
   }
 
+  /**
+   * Legacy helper: formerly gated the Events KPI chart (max events/year > 2).
+   * Dynamics always shows the Events line chart now; kept for callers/tests.
+   */
   function eventsRelevant(series) {
     var max = 0;
     (series || []).forEach(function (p) {
@@ -931,13 +1107,17 @@
   }
 
   /**
-   * Active / New / Ended (or paused) event list for the "Events in period" card.
-   * Open/partial end years use status "paused" instead of "ended".
+   * Active / New / Absent event list for the "Events in period" card.
+   *
+   * We do not label hiatus vs cancelled — Dynamics editions have no such flag.
+   * Align with L1 "Absent": held in the selected period, but not in the end year.
+   *   - active: last held year === period end year
+   *   - new: debut (edition 1) inside the period AND still active at end year
+   *   - absent: last held year before period end year (side label: last YYYY)
    */
   function eventsInPeriod(editions, geoFilter, range, dataThrough) {
     var from = range && range.from != null ? Number(range.from) : null;
     var to = range && range.to != null ? Number(range.to) : null;
-    var endPartial = to != null && isPartialYear(to, dataThrough);
     var byId = {};
     (editions || []).forEach(function (e) {
       if (geoFilter && !matchesGeo(e, geoFilter)) return;
@@ -966,8 +1146,9 @@
     return Object.keys(byId).map(function (id) {
       var o = byId[id];
       var status;
-      if (endYear != null && o.lastYear < endYear) {
-        status = endPartial ? "paused" : "ended";
+      var heldAtEnd = endYear == null || o.lastYear >= endYear;
+      if (!heldAtEnd) {
+        status = "absent";
       } else if (o.debutYear != null && from != null && o.debutYear > from) {
         status = "new";
       } else if (o.debutYear != null && from == null) {
@@ -983,7 +1164,7 @@
         lastYear: o.lastYear,
         year: status === "new"
           ? o.debutYear
-          : (status === "ended" || status === "paused" ? o.lastYear : null),
+          : (status === "absent" ? o.lastYear : null),
         sample: o.sample
       };
     }).sort(function (a, b) {
@@ -1034,6 +1215,66 @@
     return { focus: focus, compare: cmp, selected: selected };
   }
 
+  function periodBlock(idx, startYear, endYear, dataThrough) {
+    var periodParts = driverPartsBetween(idx, startYear, endYear, "period");
+    var startMap = idx.byYear[startYear] || {};
+    var endMap = idx.byYear[endYear] || {};
+    function sumMap(m) {
+      return Object.keys(m).reduce(function (s, id) { return s + (m[id].entries || 0); }, 0);
+    }
+    var nExisting = 0;
+    var nNew = 0;
+    var nReturning = 0;
+    var existingStart = 0;
+    var existingEnd = 0;
+    Object.keys(endMap).forEach(function (id) {
+      if (startMap[id]) {
+        nExisting += 1;
+        existingStart += Number(startMap[id].entries) || 0;
+        existingEnd += Number(endMap[id].entries) || 0;
+        return;
+      }
+      if (idx.firstYear[id] == null || idx.firstYear[id] > startYear) nNew += 1;
+      else nReturning += 1;
+    });
+    return {
+      startYear: startYear,
+      endYear: endYear,
+      start: sumMap(startMap),
+      end: sumMap(endMap),
+      parts: periodParts,
+      net: partsNet(periodParts),
+      partial: isPartialYear(endYear, dataThrough),
+      nExisting: nExisting,
+      nNew: nNew,
+      nReturning: nReturning,
+      nGone: Object.keys(startMap).filter(function (id) { return !endMap[id]; }).length,
+      // Entries of events present in both endpoint years (for Existing growth %).
+      existingStart: existingStart,
+      existingEnd: existingEnd
+    };
+  }
+
+  /**
+   * Rebuild period drivers for the same window as Δ (YoY full pair or
+   * endpoints) so tip / bar match the ranked change.
+   */
+  function anchorDriversToChange(drivers, editions, geoFilter, change, dataThrough) {
+    if (!drivers || !drivers.period || !change) return drivers;
+    if (change.startYear == null || change.endYear == null) return drivers;
+    if (
+      change.startYear === drivers.period.startYear &&
+      change.endYear === drivers.period.endYear
+    ) {
+      return drivers;
+    }
+    var idx = eventYearIndex(editions, geoFilter);
+    return {
+      yearly: drivers.yearly,
+      period: periodBlock(idx, change.startYear, change.endYear, dataThrough)
+    };
+  }
+
   /**
    * Yearly + whole-period driver breakdown for a geo slice.
    * @returns {{ yearly: object[], period: object }}
@@ -1054,40 +1295,9 @@
         net: partsNet(parts)
       });
     }
-    var startYear = years[0];
-    var endYear = years[years.length - 1];
-    var periodParts = driverPartsBetween(idx, startYear, endYear, "period");
-    var startMap = idx.byYear[startYear] || {};
-    var endMap = idx.byYear[endYear] || {};
-    function sumMap(m) {
-      return Object.keys(m).reduce(function (s, id) { return s + (m[id].entries || 0); }, 0);
-    }
-    var nExisting = 0;
-    var nNew = 0;
-    var nReturning = 0;
-    Object.keys(endMap).forEach(function (id) {
-      if (startMap[id]) {
-        nExisting += 1;
-        return;
-      }
-      if (idx.firstYear[id] == null || idx.firstYear[id] > startYear) nNew += 1;
-      else nReturning += 1;
-    });
     return {
       yearly: yearly,
-      period: {
-        startYear: startYear,
-        endYear: endYear,
-        start: sumMap(startMap),
-        end: sumMap(endMap),
-        parts: periodParts,
-        net: partsNet(periodParts),
-        partial: isPartialYear(endYear, dataThrough),
-        nExisting: nExisting,
-        nNew: nNew,
-        nReturning: nReturning,
-        nGone: Object.keys(startMap).filter(function (id) { return !endMap[id]; }).length
-      }
+      period: periodBlock(idx, years[0], years[years.length - 1], dataThrough)
     };
   }
 
@@ -1097,8 +1307,11 @@
     OTHER_COLOR: OTHER_COLOR,
     AVG_COLOR: AVG_COLOR,
     PALETTE: PALETTE,
+    DIVISION_PALETTE: DIVISION_PALETTE,
     parseThroughYearMonth: parseThroughYearMonth,
     isPartialYear: isPartialYear,
+    PERIOD_COMPARE_MIN_MONTH: PERIOD_COMPARE_MIN_MONTH,
+    periodCompareReady: periodCompareReady,
     yearsInRange: yearsInRange,
     clampPeriod: clampPeriod,
     matchesGeo: matchesGeo,
@@ -1111,6 +1324,7 @@
     yearlyLargestDriver: yearlyLargestDriver,
     normalizeCompareSelection: normalizeCompareSelection,
     driverBreakdown: driverBreakdown,
+    anchorDriversToChange: anchorDriversToChange,
     grainKey: grainKey,
     grainLabel: grainLabel,
     naturalGrain: naturalGrain,
@@ -1128,7 +1342,9 @@
     findTiersRow: findTiersRow,
     eventEditionSeries: eventEditionSeries,
     sparklinePath: sparklinePath,
+    sparklineModel: sparklineModel,
     lineChartModel: lineChartModel,
-    colorForIndex: colorForIndex
+    colorForIndex: colorForIndex,
+    colorForDivision: colorForDivision
   };
 });

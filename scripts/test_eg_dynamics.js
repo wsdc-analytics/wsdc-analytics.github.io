@@ -157,6 +157,31 @@ console.log("eg_dynamics smoke OK", {
   gapSegs: gapModel.lines[0].segs.length
 });
 
+// Open-year period compare unlocks from September (KPI/event/edition stay live).
+assert.strictEqual(EG.PERIOD_COMPARE_MIN_MONTH, 9, "unlock month");
+assert.strictEqual(EG.periodCompareReady(2025, "2026-03"), true, "closed To always ready");
+assert.strictEqual(EG.periodCompareReady(2026, "2026-03"), false, "Mar YTD locked");
+assert.strictEqual(EG.periodCompareReady(2026, "2026-08"), false, "Aug YTD locked");
+assert.strictEqual(EG.periodCompareReady(2026, "2026-09"), true, "Sep YTD ready");
+assert.strictEqual(EG.periodCompareReady(2026, "2026-12"), true, "Dec YTD ready");
+
+// lineChartModel keys by year string — duplicate years collapse (regression guard).
+var collapsed = EG.lineChartModel([{
+  key: "e", label: "E", color: "#000",
+  points: [{ year: "2019", entries: 216 }, { year: "2019", entries: 220 }]
+}], { metric: "entries", years: ["2019", "2019"] });
+assert.strictEqual(collapsed.lines[0].points.length, 1, "same year key collapses");
+var uniqueAxis = EG.lineChartModel([{
+  key: "e", label: "E", color: "#000",
+  points: [
+    { year: "Jan 2019", entries: 216 },
+    { year: "Dec 2019", entries: 220 }
+  ]
+}], { metric: "entries", years: ["Jan 2019", "Dec 2019"] });
+assert.strictEqual(uniqueAxis.lines[0].points.length, 2, "month labels keep both points");
+assert.strictEqual(uniqueAxis.lines[0].byYear["Jan 2019"].v, 216);
+assert.strictEqual(uniqueAxis.lines[0].byYear["Dec 2019"].v, 220);
+
 // Driver breakdown — Germany 2018–2026 YTD checkpoints
 var deRange = { from: 2018, to: 2026 };
 var de = EG.driverBreakdown(editions, { country: "Germany" }, deRange, through);
@@ -166,29 +191,31 @@ assert.strictEqual(
   de.period.net,
   "period parts sum to net"
 );
-assert.strictEqual(de.period.parts.ex, 698, "Germany period existing");
+// Checkpoint values follow the current event_growth.json cut (data_through).
+assert.strictEqual(de.period.parts.ex, 688, "Germany period existing");
 assert.strictEqual(de.period.parts.nw + de.period.parts.rt, 2725, "Germany period new+returning");
-assert.strictEqual(de.period.parts.gn, -492, "Germany period gone");
+assert.strictEqual(de.period.parts.gn, -304, "Germany period gone");
 var y2022 = de.yearly.find(function (y) { return y.year === 2022; });
 assert.ok(y2022 && y2022.parts.rt === 1356, "Germany 2022 returning");
 var y2025 = de.yearly.find(function (y) { return y.year === 2025; });
 assert.ok(y2025 && y2025.parts.nw === 1299, "Germany 2025 new");
 var y2026 = de.yearly.find(function (y) { return y.year === 2026; });
 assert.ok(y2026, "Germany 2026 yearly");
-assert.strictEqual(y2026.parts.ex, -97, "Germany 2026 existing");
+assert.strictEqual(y2026.parts.ex, -102, "Germany 2026 existing");
 assert.strictEqual(y2026.parts.nw, 1110, "Germany 2026 new");
-assert.strictEqual(y2026.parts.gn, -183, "Germany 2026 gone");
+assert.strictEqual(y2026.parts.gn, 0, "Germany 2026 gone");
 
 var munichSeries = EG.seriesByYear(
   editions, { country: "Germany", city: "Munich" }, deRange, through
 );
-assert.strictEqual(EG.eventsRelevant(munichSeries), false, "Munich events not relevant");
+// eventsRelevant is legacy (UI always shows Events chart); keep shape checks.
+assert.strictEqual(EG.eventsRelevant(munichSeries), false, "Munich max events/year ≤ 2");
 var gerSeries = EG.seriesByYear(editions, { country: "Germany" }, deRange, through);
-assert.strictEqual(EG.eventsRelevant(gerSeries), true, "Germany events relevant");
+assert.strictEqual(EG.eventsRelevant(gerSeries), true, "Germany max events/year > 2");
 var stockholmSeries = EG.seriesByYear(
   editions, { country: "Sweden", city: "Stockholm" }, deRange, through
 );
-assert.strictEqual(EG.eventsRelevant(stockholmSeries), true, "Stockholm events relevant");
+assert.strictEqual(EG.eventsRelevant(stockholmSeries), true, "Stockholm max events/year > 2");
 
 var bdCity = EG.breakdown(
   editions, { country: "Germany" }, "city", deRange, through, 20
@@ -216,13 +243,56 @@ var bavFlags = EG.flagsByEditionKey(
   bavSeries.editions, bavHistory, editions, tiers.editions || tiers
 );
 assert.ok(
-  (bavFlags["2023-09"] || []).some(function (f) { return f.id === "venue_move"; }),
-  "Bavarian Open 2023 venue_move"
+  !(bavFlags["2026-09"] || []).some(function (f) { return f.id === "venue_move"; }),
+  "Bavarian Open 2026: Alte Kongresshalle ≡ Alte Kongresshalle, Munich"
 );
+// Division drops collapse to one cause flag (detail lists divisions).
+var dropFlags = EG.editionFlags(
+  { start: "2025-09-01" },
+  { start: "2024-09-01" },
+  {
+    counts: {
+      Newcomer: { Leader: 2, Follower: 2 },
+      Novice: { Leader: 2, Follower: 2 },
+      Intermediate: { Leader: 10, Follower: 10 }
+    }
+  },
+  {
+    counts: {
+      Newcomer: { Leader: 20, Follower: 20 },
+      Novice: { Leader: 18, Follower: 18 },
+      Intermediate: { Leader: 10, Follower: 10 }
+    }
+  }
+);
+var drops = dropFlags.filter(function (f) {
+  return f.id === "div_drop" || String(f.id).indexOf("div_drop_") === 0;
+});
+assert.strictEqual(drops.length, 1, "one Division drop flag for multi-div drops");
+assert.ok(/Newcomer/.test(drops[0].detail) && /Novice/.test(drops[0].detail),
+  "drop detail lists divisions");
 assert.ok(
   (bavFlags["2023-09"] || []).some(function (f) { return f.id === "concurrent"; }),
   "Bavarian Open 2023 concurrent"
 );
+// Same coords + cosmetic hotel suffix must not flag; far move still does.
+var sameSpot = EG.editionFlags(
+  { lat: 48.13, lon: 11.54, hotel: "Alte Kongresshalle, Munich", start: "2026-09-01" },
+  { lat: 48.13, lon: 11.54, hotel: "Alte Kongresshalle", start: "2025-09-01" },
+  null, null
+);
+assert.ok(
+  !sameSpot.some(function (f) { return f.id === "venue_move"; }),
+  "cosmetic hotel suffix is not a venue move"
+);
+var lastBav = bavSeries.editions[bavSeries.editions.length - 1];
+var prevBav = bavSeries.editions[bavSeries.editions.length - 2];
+assert.ok(lastBav && prevBav, "Bavarian has prior edition");
+assert.strictEqual(
+  lastBav.deltaFromPrev, lastBav.entries - prevBav.entries,
+  "event Δ vs prior edition"
+);
+assert.strictEqual(lastBav.partial, false, "event editions are not YTD");
 var easterSeries = EG.eventEditionSeries(
   editions, 18, { from: 2018, to: 2026 }, through
 );
@@ -263,13 +333,62 @@ var newSeries = [
   { year: 2025, entries: 120, missing: false }
 ];
 assert.strictEqual(EG.periodChange(newSeries).isNew, true, "mid-period debut is New");
+assert.strictEqual(EG.periodChange(newSeries).abs, 20, "Δ first→last active");
+assert.strictEqual(EG.periodChange(newSeries).mode, "endpoints");
+assert.strictEqual(EG.periodChange(newSeries).startYear, 2024);
+assert.strictEqual(EG.periodChange(newSeries).endYear, 2025);
 var oldSeries = [
   { year: 2018, entries: 50, missing: false },
   { year: 2025, entries: 80, missing: false }
 ];
 assert.strictEqual(EG.periodChange(oldSeries).isNew, false, "present in start year not New");
 
-// Open-year pause label for Events in period
+// Δ uses first→last in selected window (including open YTD end).
+var withYtd = [
+  { year: 2023, entries: 100, missing: false, partial: false },
+  { year: 2024, entries: 110, missing: false, partial: false },
+  { year: 2025, entries: 130, missing: false, partial: false },
+  { year: 2026, entries: 40, missing: false, partial: true }
+];
+var ytdPc = EG.periodChange(withYtd);
+assert.strictEqual(ytdPc.mode, "endpoints");
+assert.strictEqual(ytdPc.abs, -60, "2026YTD−2023");
+assert.strictEqual(ytdPc.startYear, 2023);
+assert.strictEqual(ytdPc.endYear, 2026);
+
+// Geo grain: Δ and What drove it share the selected From→To window
+var deBd = EG.breakdown(
+  editions, { country: "Germany" }, "city",
+  { from: 2018, to: 2026 }, through, 50
+);
+var dePc = EG.periodChange(deBd.total);
+assert.strictEqual(dePc.mode, "endpoints");
+assert.strictEqual(dePc.startYear, 2018);
+assert.strictEqual(dePc.endYear, 2026);
+var deDrv = EG.driverBreakdown(
+  editions, { country: "Germany" }, { from: 2018, to: 2026 }, through
+);
+assert.strictEqual(deDrv.period.startYear, 2018);
+assert.strictEqual(deDrv.period.endYear, 2026);
+assert.strictEqual(deDrv.period.net, dePc.abs, "Germany drivers net matches Δ");
+
+// Event grain: Δ is first→last *active*; drivers period still uses From→To
+var bdEvt = EG.breakdown(
+  editions, { continent: "Europe" }, "event",
+  { from: 2018, to: 2026 }, through, 80
+);
+var swingside = bdEvt.rows.find(function (r) {
+  return String(r.label).indexOf("Swingside Invitational") >= 0;
+});
+assert.ok(swingside, "Swingside Invitational in Europe event breakdown");
+assert.strictEqual(swingside.change.mode, "endpoints");
+assert.strictEqual(
+  swingside.drivers.period.startYear, 2018,
+  "event What drove it uses selected From"
+);
+assert.strictEqual(swingside.drivers.period.endYear, 2026);
+
+// Absent (not paused/ended): held in period, missing from end year
 var munichEvents = EG.eventsInPeriod(
   editions,
   { country: "Germany", city: "Munich" },
@@ -280,7 +399,7 @@ var municorn = munichEvents.find(function (e) {
   return String(e.name).indexOf("Municorn") >= 0;
 });
 assert.ok(municorn, "Municorn in Munich events");
-assert.strictEqual(municorn.status, "paused", "open year → paused not ended");
+assert.strictEqual(municorn.status, "absent", "not held in end year → absent (not paused/ended)");
 
 var worldParts = EG.driverBreakdown(editions, {}, { from: 2018, to: 2026 }, through);
 assert.strictEqual(
