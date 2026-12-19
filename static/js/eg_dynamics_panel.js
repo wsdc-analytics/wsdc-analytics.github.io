@@ -2967,7 +2967,7 @@
   function ensureEditionPoints() {
     if (editionPointsCache) return Promise.resolve(editionPointsCache);
     if (editionPointsLoading) return editionPointsLoading;
-    editionPointsLoading = fetch("static/data/edition_points.json?v=20261219gc")
+    editionPointsLoading = fetch("static/data/edition_points.json?v=20261219gd")
       .then(function (r) {
         if (!r.ok) throw new Error("edition_points " + r.status);
         return r.json();
@@ -3024,9 +3024,38 @@
     return divs[0];
   }
 
+  /** Hide #dancer_id in the compact awarded-points UI (tip still has it). */
+  function stripDancerIdFromLabel(raw) {
+    return String(raw || "")
+      .replace(/\s*#\d+/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  function awardedPersonTipHtml(raw) {
+    var parsed = parseAwardedPerson(raw);
+    if (parsed && parsed.name) {
+      var html = '<div class="dyn-float-tip__y">' + esc(parsed.name) + "</div>";
+      if (parsed.dancerId) {
+        html += '<div class="dyn-float-tip__delta">#' +
+          esc(String(parsed.dancerId)) + "</div>";
+      }
+      return html;
+    }
+    var fallback = stripDancerIdFromLabel(raw);
+    return fallback
+      ? '<div class="dyn-float-tip__plain">' + esc(fallback) + "</div>"
+      : "";
+  }
+
   function pointsPersonCell(text) {
     if (text == null || text === "") return '<span class="dyn-muted">—</span>';
-    return esc(String(text));
+    var raw = String(text);
+    var display = stripDancerIdFromLabel(raw);
+    var tip = awardedPersonTipHtml(raw);
+    if (!tip) return esc(display);
+    return '<span class="dyn-ed-points__person" tabindex="0" data-tip-enc="' +
+      encodeURIComponent(tip) + '">' + esc(display) + "</span>";
   }
 
   /** Append (+N) like Point Summary when the name string lacks it. */
@@ -3181,7 +3210,7 @@
       "<ul>" +
       "<li><strong>(+N)</strong> — points earned for this placement.</li>" +
       "<li><strong>[N]</strong> — the dancer’s points total in this division after the event.</li>" +
-      "<li><strong>#N</strong> — WSDC dancer number (same name can have different #).</li>" +
+      "<li><strong>Hover a name</strong> — shows the WSDC dancer number (#) when names collide.</li>" +
       '<li><span class="dyn-ed-points__pill dyn-ed-points__pill--yellow" aria-hidden="true"></span>' +
       " — this result made them <strong>allowed</strong> to move up a division.</li>" +
       '<li><span class="dyn-ed-points__pill dyn-ed-points__pill--green" aria-hidden="true"></span>' +
