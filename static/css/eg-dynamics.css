@@ -1458,7 +1458,7 @@ body.is-dyn-open [data-site-chrome] {
 }
 .dyn-edition__roles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.85fr) repeat(2, minmax(0, 1fr));
   /* Shared title row + shared table row so a pill on one side can’t desync lines. */
   grid-template-rows: auto auto;
   column-gap: 8px;
@@ -1818,6 +1818,56 @@ body.is-dyn-open [data-site-chrome] {
   color: #0b1221;
   font-weight: 600;
   text-decoration: none;
+}
+/* Outline the nomination(s) that tripped Division drop. */
+.dyn-edition-div-row.is-drop td {
+  background: #fff1f2;
+  border-top: 1.5px solid #fda4af;
+  border-bottom: 1.5px solid #fda4af;
+}
+.dyn-edition-div-row.is-drop td:first-child {
+  border-left: 1.5px solid #e11d48;
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+.dyn-edition-div-row.is-drop td:last-child {
+  border-right: 1.5px solid #e11d48;
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+.dyn-edition-div-row.is-drop.is-active td {
+  background: #ffe4e6;
+}
+/* Outline nominations with Role imbalance (per-division L vs F). */
+.dyn-edition-div-row.is-imbalance td {
+  background: #fffbeb;
+  border-top: 1.5px solid #fcd34d;
+  border-bottom: 1.5px solid #fcd34d;
+}
+.dyn-edition-div-row.is-imbalance td:first-child {
+  border-left: 1.5px solid #d97706;
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+.dyn-edition-div-row.is-imbalance td:last-child {
+  border-right: 1.5px solid #d97706;
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+.dyn-edition-div-row.is-imbalance.is-active td {
+  background: #fef3c7;
+}
+/* Drop outline wins when both fire on the same row. */
+.dyn-edition-div-row.is-drop.is-imbalance td {
+  background: #fff1f2;
+  border-top-color: #fda4af;
+  border-bottom-color: #fda4af;
+}
+.dyn-edition-div-row.is-drop.is-imbalance td:first-child {
+  border-left-color: #e11d48;
+}
+.dyn-edition-div-row.is-drop.is-imbalance td:last-child {
+  border-right-color: #e11d48;
 }
 .dyn-edition__role,
 .dyn-edition__panel {

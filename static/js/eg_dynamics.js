@@ -17,7 +17,7 @@
     concurrentSameContinent: true,
     venueMoveKm: 5,
     dateShiftDays: 14,
-    divisionDropPct: 0.25,
+    divisionDropPct: 0.2,
     divisionMinCount: 5,
     roleImbalancePct: 0.2,
     topN: 5,
@@ -596,24 +596,26 @@
       });
     }
 
-    var L = 0;
-    var F = 0;
+    // Role imbalance per division (not edition-wide L vs F).
+    var imbalanceParts = [];
     DYNAMICS_RULES.divisions.forEach(function (div) {
       var cell = (tiersRow && tiersRow.counts && tiersRow.counts[div]) || {};
-      L += Number(cell.Leader) || 0;
-      F += Number(cell.Follower) || 0;
-    });
-    var tot = L + F;
-    if (tot >= rules.divisionMinCount * 2) {
+      var L = Number(cell.Leader) || 0;
+      var F = Number(cell.Follower) || 0;
+      var tot = L + F;
+      if (tot < rules.divisionMinCount) return;
       var shareL = L / tot;
       var shareF = F / tot;
       if (Math.abs(shareL - shareF) >= rules.roleImbalancePct) {
-        flags.push({
-          id: "role_imbalance",
-          label: "Role imbalance",
-          detail: "L " + L + " / F " + F
-        });
+        imbalanceParts.push(div + " L " + L + " / F " + F);
       }
+    });
+    if (imbalanceParts.length) {
+      flags.push({
+        id: "role_imbalance",
+        label: "Role imbalance",
+        detail: imbalanceParts.join("; ")
+      });
     }
 
     return flags;
