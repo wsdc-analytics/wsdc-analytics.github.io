@@ -2487,7 +2487,7 @@
       ' aria-controls="dynEditionsTip">i</button>' +
       '<div class="dyn-editions__tip" id="dynEditionsTip" role="tooltip" hidden>' +
       "<ul>" +
-      "<li><strong>Edition</strong> — year of that event edition. Click a row for the full edition card.</li>" +
+      "<li><strong>Edition</strong> — year; month + year when the event ran twice that year. Click a row for the full edition card.</li>" +
       "<li><strong>Entries</strong> — competitors that weekend.</li>" +
       "<li><strong>Δ vs prior</strong> — change in entries vs the previous edition.</li>" +
       "<li><strong>Notes</strong> — colored dots for what stood out. Hover a dot for the detail:</li>" +
@@ -2640,19 +2640,21 @@
       series.editions, history, allEditions, host.tiersEditions()
     );
 
+    var periodEds = series.editions || [];
+    var nEditions = periodEds.length;
     var table =
       '<div class="dyn-table-wrap dyn-event-editions__wrap"><table class="dyn-table dyn-event-editions__table"><thead><tr>' +
       "<th>Edition</th><th class=\"num\">Entries</th>" +
       '<th class="num" data-dyn-tip="Entries vs previous edition">Δ vs prior</th>' +
       '<th class="dyn-event-editions__notes">Notes</th></tr></thead><tbody>' +
       // Newest → oldest in the table; charts keep chronological series.
-      series.editions.slice().reverse().map(function (e) {
+      periodEds.slice().reverse().map(function (e) {
         var key = EG.editionKey(e.year, e.month);
         var dlt = e.deltaFromPrev;
         var dltCls = dlt == null ? ""
           : (dlt > 0 ? " is-up" : (dlt < 0 ? " is-down" : ""));
         return '<tr class="dyn-edition-row" data-dyn-edition="' + esc(key) + '">' +
-          "<td>" + esc(String(e.year)) + "</td>" +
+          "<td>" + esc(editionLabelForSelect(EG, e, periodEds)) + "</td>" +
           '<td class="num">' + esc(fmtN(e.entries)) + "</td>" +
           '<td class="num' + dltCls + '">' +
           esc(dlt == null ? "—" : fmtSigned(dlt)) + "</td>" +
@@ -2662,20 +2664,22 @@
       "</tbody></table></div>";
 
     // Event card always shows KPI charts (mode toggle is geo-only).
-    var years = editionChartAxisKeys(root.EGDynamics, series.editions);
-    var leaderSeries = divisionSeriesForRole(host, series.editions, years, "Leader");
-    var followerSeries = divisionSeriesForRole(host, series.editions, years, "Follower");
+    var years = editionChartAxisKeys(root.EGDynamics, periodEds);
+    var leaderSeries = divisionSeriesForRole(host, periodEds, years, "Leader");
+    var followerSeries = divisionSeriesForRole(host, periodEds, years, "Follower");
     var sharedYMax = seriesListYMax([leaderSeries, followerSeries]);
     var topHtml = '<div class="dyn-charts is-geo">' +
       eventKpiCard(host, series, scopeName, flagMap) +
-      roleTierCard(host, series.editions, "Leader", sharedYMax) +
-      roleTierCard(host, series.editions, "Follower", sharedYMax) +
+      roleTierCard(host, periodEds, "Leader", sharedYMax) +
+      roleTierCard(host, periodEds, "Follower", sharedYMax) +
       "</div>";
 
+    var editionsCountLbl = nEditions === 1 ? "1 Edition" : (fmtN(nEditions) + " Editions");
     var editionsPane =
       '<div class="dyn-event-split__pane dyn-event-editions">' +
       '<div class="dyn-table-head dyn-event-editions__head">' +
       '<div class="dyn-table-head__title">Editions</div>' +
+      '<span class="dyn-muted dyn-event-editions__count">' + esc(editionsCountLbl) + "</span>" +
       editionsTableInfoHtml() +
       "</div>" +
       table +
