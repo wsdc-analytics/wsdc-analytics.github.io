@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="static/css/ui-primitives.css">
   <link rel="stylesheet" href="static/css/site-chrome.css?v=20261106d">
   <link rel="stylesheet" href="static/css/dashboard-shell.css">
-  <link rel="stylesheet" href="static/css/eg-dynamics.css?v=20261128d">
+  <link rel="stylesheet" href="static/css/eg-dynamics.css?v=20261219fr">
   <link rel="stylesheet" href="static/vendor/maplibre/maplibre-gl.css">
   <script src="static/js/analytics.js" defer></script>
   <meta property="og:type" content="website">
@@ -89,6 +89,24 @@
     }
     .filter-field--trend .filter-label {
       margin: 0;
+    }
+    /* Left of Event trend, with a clear gap before the trend cluster. */
+    button.kpi-pill.dyn-adv-pill {
+      margin-right: 10px;
+      background: var(--wsdc-color-surface, #fff);
+      color: var(--wsdc-color-text-strong, #0b1221);
+      border: 1px solid var(--wsdc-color-border, #d1d5db);
+      box-shadow: none;
+    }
+    button.kpi-pill.dyn-adv-pill:hover {
+      border-color: var(--wsdc-color-text-muted, #4b5563);
+    }
+    button.kpi-pill.dyn-adv-pill[aria-pressed="true"],
+    button.kpi-pill.dyn-adv-pill.is-active {
+      background: #0b1221;
+      color: #fff;
+      border-color: #0b1221;
+      box-shadow: none;
     }
     .filters .wsdc-select-host,
     .filters .wsdc-dd {
@@ -476,8 +494,12 @@
         gap: 6px 8px;
       }
       .filter-field--trend .filter-label,
-      .filter-field--trend .wsdc-info-btn {
+      .filter-field--trend .wsdc-info-btn,
+      .filter-field--trend .dyn-adv-pill {
         flex: 0 0 auto;
+      }
+      button.kpi-pill.dyn-adv-pill {
+        margin-right: 6px;
       }
       .filters .kpis {
         flex: 1 1 100%;
@@ -1207,7 +1229,6 @@
           <button type="button" class="wsdc-info-btn" id="methodInfoBtn" aria-label="Methodology" aria-expanded="false" aria-controls="methodIsland" title="Methodology">
             <span aria-hidden="true">i</span>
           </button>
-          <button type="button" class="dyn-btn" id="dynOpenBtn" hidden aria-pressed="false" aria-controls="dynLayer" title="Multi-year dynamics">Dynamics</button>
           <span class="page-head__updated" id="updatedStamp">—</span>
         </div>
         <p class="subtitle">Are WSDC events growing or shrinking — and where? This tool compares entries at every event with its previous edition and rolls them up by continent, country, state and city. For the current year it compares year-to-date (closed months in full; the open month matched to published events only); finished years compare full years. Click the map or the list to drill down, and use the <em>Event trend</em> pills to focus on growing, declining, stable or new events.</p>
@@ -1218,6 +1239,11 @@
           <select id="yearSelect" class="wsdc-select" aria-label="Year"></select>
         </div>
         <div class="filter-field filter-field--trend">
+          <button type="button" class="kpi-pill dyn-adv-pill" id="dynAdvBtn" hidden
+            aria-pressed="false" aria-controls="dynLayer"
+            title="Multi-year advanced analytics">
+            <span class="lbl">Advanced analytics</span>
+          </button>
           <span class="filter-label" id="trendFilterLabel">Event trend</span>
           <button type="button" class="wsdc-info-btn" id="trendInfoBtn" aria-label="About event trend" aria-expanded="false" aria-controls="trendTipPop" title="About event trend">
             <span aria-hidden="true">i</span>
@@ -1343,10 +1369,27 @@
 
   <div class="dyn-layer" id="dynLayer" hidden aria-hidden="true">
     <div class="dyn-layer__backdrop" id="dynLayerBackdrop"></div>
-    <div class="dyn-island" id="dynIsland" role="dialog" aria-modal="true" aria-labelledby="dynTitle">
+    <div class="dyn-island" id="dynIsland" role="dialog" aria-modal="true" aria-labelledby="dynCrumb">
       <div class="dyn-island__head">
-        <h2 id="dynTitle">Dynamics</h2>
-        <nav class="dyn-island__crumb" id="dynCrumb" aria-label="Dynamics geography"></nav>
+        <div class="dyn-island__nav">
+          <nav class="dyn-island__crumb" id="dynCrumb" aria-label="Dynamics geography"></nav>
+          <div class="dyn-island__edition-year" id="dynEditionYearSlot" hidden></div>
+          <button type="button" class="dyn-back" id="dynBackBtn" hidden>Back</button>
+        </div>
+        <div class="dyn-top-mode-wrap" id="dynTopModeWrap" hidden>
+          <div class="dyn-seg dyn-top-mode" role="group" aria-label="Top panel" id="dynTopMode">
+            <button type="button" data-dyn-top="kpi" aria-pressed="true">KPI</button>
+            <button type="button" data-dyn-top="drivers" aria-pressed="false">What changed</button>
+          </div>
+          <button type="button" class="wsdc-info-btn dyn-top-mode-info" id="dynTopModeInfoBtn"
+            aria-label="About KPI and What changed" aria-expanded="false"
+            aria-controls="dynTopModeTip" title="About KPI and What changed">i</button>
+          <div class="dyn-top-mode-tip" id="dynTopModeTip" role="tooltip" hidden>
+            <p><strong>KPI</strong> — how entries, events and entries per event moved year by year, including the open year as soon as data is published. Use <strong>+</strong> in the table to put up to four places on the same chart.</p>
+            <p><strong>What changed</strong> — why entries moved across the From → To window. For an open To year this unlocks from September (year-to-date). It shows one place at a time, so a comparison is cleared when you switch.</p>
+            <p><strong>Events / editions</strong> — drill into a row any time; published editions in the open year are available immediately, including edition-to-edition comparison.</p>
+          </div>
+        </div>
         <div class="dyn-island__controls" id="dynHeadControls"></div>
         <button type="button" class="dyn-island__close" id="dynCloseBtn">Close</button>
       </div>
@@ -1434,11 +1477,11 @@
 
   <script src="static/vendor/maplibre/maplibre-gl.js"></script>
   <script src="static/js/site-chrome.js?v=20261210a"></script>
-  <script src="static/js/wsdc-select.js"></script>
+  <script src="static/js/wsdc-select.js?v=20261219fr"></script>
   <script src="static/js/eg_venue_helpers.js?v=20261031-eg"></script>
   <script src="static/js/wsdc_city_venue.js?v=20261114b"></script>
-  <script src="static/js/eg_dynamics.js?v=20261128d"></script>
-  <script src="static/js/eg_dynamics_panel.js?v=20261128d"></script>
+  <script src="static/js/eg_dynamics.js?v=20261219fr"></script>
+  <script src="static/js/eg_dynamics_panel.js?v=20261219fr"></script>
   <script>
 (function () {
   "use strict";
@@ -1536,19 +1579,59 @@
     dynTo: null,
     dynGrain: null,
     dynHighlightKey: null,
+    dynFocusKey: null,
+    dynCompareKeys: [],
+    dynDriverView: "years",
+    dynSort: "change",
+    dynSortDir: -1,
+    dynSparkMetric: "entries",
+    dynTopMode: "kpi",
     dynEventId: null,
     dynEditionKey: null,
+    dynEditionDivision: null,
     dynRole: "Leader",
     tiersData: null
   };
 
   /** Dynamics is local-only until explicitly published. Use ?dyn=1 to force. */
   function dynamicsLocallyEnabled() {
+    // file:// cannot fetch JSON — treat as disabled and show a serve hint instead.
+    if (location.protocol === "file:") return false;
+    // Desktop only for now — mobile layout is not ready for L2.
+    if (typeof isMobileListUi === "function" && isMobileListUi()) return false;
+    if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) {
+      return false;
+    }
     var q = new URLSearchParams(location.search);
     if (q.get("dyn") === "1") return true;
     if (q.get("dyn") === "0") return false;
     var h = location.hostname || "";
-    return h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h === "";
+    if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+    // LAN / .local hostnames used for local preview.
+    if (/\.local$/i.test(h)) return true;
+    var m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
+    if (m) {
+      var a = Number(m[1]);
+      var b = Number(m[2]);
+      if (a === 10) return true;
+      if (a === 192 && b === 168) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+    }
+    return false;
+  }
+
+  function showServeHint(detail) {
+    var list = document.getElementById("regionList");
+    if (!list) return;
+    var isFile = location.protocol === "file:";
+    list.innerHTML =
+      '<div class="empty">' +
+      (isFile
+        ? "This page was opened as a file, so data cannot load. From the repo root run:<br>" +
+          "<code>python3 -m http.server 8767</code><br>" +
+          "then open <code>http://127.0.0.1:8767/event_growth_dashboard_en.html</code>."
+        : ("Could not load data: " + esc(detail || "unknown error"))) +
+      "</div>";
   }
 
   var EMPTY_FC = { type: "FeatureCollection", features: [] };
@@ -1901,6 +1984,15 @@
     if (q.get("event")) state.dynEventId = Number(q.get("event"));
     else state.dynEventId = null;
     state.dynEditionKey = q.get("edition") || null;
+    state.dynEditionDivision = q.get("eddiv") || null;
+    state.dynFocusKey = q.get("focus") || null;
+    state.dynCompareKeys = (q.get("cmp") || "").split(",").map(function (s) {
+      return s.trim();
+    }).filter(Boolean);
+    state.dynDriverView = q.get("dview") === "period" ? "period" : "years";
+    if (q.get("dsort")) state.dynSort = q.get("dsort");
+    if (q.get("dsortdir")) state.dynSortDir = Number(q.get("dsortdir")) < 0 ? -1 : 1;
+    if (q.get("dspark")) state.dynSparkMetric = q.get("dspark");
   }
 
   // Fill / correct parents from data (orphan country, mismatched continent).
@@ -1938,10 +2030,44 @@
       });
       if (cityHit) state.continent = cityHit.continent;
     }
+    // Event card path: World / Continent / Country [/ State] / City / Event
+    applyEventGeoToState();
     if (state.regionState) state.level = "state";
     else if (state.country) state.level = "country";
     else if (state.continent) state.level = "continent";
     else state.level = "world";
+  }
+
+  /** Sync map geo from the event's latest edition (direct World→event drills). */
+  function applyEventGeoToState() {
+    if (state.dynEventId == null) return;
+    var rows = (state.data && state.data.editions) || [];
+    var id = Number(state.dynEventId);
+    var sample = null;
+    for (var i = 0; i < rows.length; i++) {
+      var e = rows[i];
+      if (!e || Number(e.event_id) !== id) continue;
+      if (!sample) {
+        sample = e;
+        continue;
+      }
+      var ey = Number(e.year) * 100 + Number(e.month || 0);
+      var sy = Number(sample.year) * 100 + Number(sample.month || 0);
+      if (ey >= sy) sample = e;
+    }
+    if (!sample) return;
+    state.continent = sample.continent || null;
+    state.country = sample.country || null;
+    state.city = sample.city || null;
+    if (sample.country === "United States" && sample.state) {
+      state.regionState = sample.state;
+      state.level = "state";
+    } else {
+      state.regionState = null;
+      if (state.country) state.level = "country";
+      else if (state.continent) state.level = "continent";
+      else state.level = "world";
+    }
   }
 
   function writeUrl() {
@@ -1959,6 +2085,23 @@
       if (state.dynGrain) q.set("grain", state.dynGrain);
       if (state.dynEventId != null) q.set("event", String(state.dynEventId));
       if (state.dynEditionKey) q.set("edition", state.dynEditionKey);
+      if (state.dynEditionKey && state.dynEditionDivision) {
+        q.set("eddiv", state.dynEditionDivision);
+      }
+      if (state.dynFocusKey) q.set("focus", String(state.dynFocusKey));
+      if (state.dynCompareKeys && state.dynCompareKeys.length) {
+        q.set("cmp", state.dynCompareKeys.join(","));
+      }
+      if (state.dynDriverView && state.dynDriverView !== "years") {
+        q.set("dview", state.dynDriverView);
+      }
+      if (state.dynSort && state.dynSort !== "change") q.set("dsort", state.dynSort);
+      if (state.dynSparkMetric && state.dynSparkMetric !== "entries") {
+        q.set("dspark", state.dynSparkMetric);
+      }
+      if (state.dynSortDir != null && Number(state.dynSortDir) > 0) {
+        q.set("dsortdir", "1");
+      }
     }
     var next = q.toString();
     history.replaceState(null, "", next ? ("?" + next) : location.pathname);
@@ -1983,9 +2126,13 @@
       render: function () {
         if (window.EGDynamicsPanel) EGDynamicsPanel.render(dynHost());
       },
+      renderL1: function () {
+        render();
+      },
       jump: function (action) {
         if (action === "back-edition") {
           state.dynEditionKey = null;
+          state.dynEditionDivision = null;
           writeUrl();
           if (window.EGDynamicsPanel) EGDynamicsPanel.render(dynHost());
           return;
@@ -1993,12 +2140,14 @@
         if (action === "back-event") {
           state.dynEventId = null;
           state.dynEditionKey = null;
+          state.dynEditionDivision = null;
           writeUrl();
           render();
           return;
         }
         if (action === "event") {
           state.dynEditionKey = null;
+          state.dynEditionDivision = null;
           writeUrl();
           if (window.EGDynamicsPanel) EGDynamicsPanel.render(dynHost());
           return;
@@ -2006,13 +2155,17 @@
         if (action === "city") {
           state.dynEventId = null;
           state.dynEditionKey = null;
+          state.dynEditionDivision = null;
           writeUrl();
           render();
           return;
         }
         state.dynEventId = null;
         state.dynEditionKey = null;
+        state.dynEditionDivision = null;
         state.dynHighlightKey = null;
+        state.dynFocusKey = null;
+        state.dynCompareKeys = [];
         jumpTo(action);
       },
       drillRow: function (key) {
@@ -2021,7 +2174,11 @@
         if (grain === "event") {
           state.dynEventId = Number(key);
           state.dynEditionKey = null;
+          state.dynEditionDivision = null;
           state.dynHighlightKey = null;
+          state.dynFocusKey = null;
+          state.dynCompareKeys = [];
+          applyEventGeoToState();
           writeUrl();
           if (window.EGDynamicsPanel) EGDynamicsPanel.render(dynHost());
           return;
@@ -2039,6 +2196,8 @@
         // Let drillListEntity → resetListGrainOnMapNav own listGrain for the new level.
         state.listGrain = grain;
         state.dynHighlightKey = null;
+        state.dynFocusKey = null;
+        state.dynCompareKeys = [];
         state.dynGrain = null;
         drillListEntity({
           key: key,
@@ -2156,11 +2315,19 @@
     ensureListMetric();
   }
 
-  function resetListGrainOnMapNav() {
+  function resetListGrainOnMapNav(opts) {
+    opts = opts || {};
     state.listGrain = naturalListGrain();
     ensureListMetric();
     if (state.dynOpen && typeof EGDynamics !== "undefined") {
-      state.dynGrain = EGDynamics.naturalGrain(state.level, state.country, state.city);
+      var allowed = EGDynamics.allowedGrains(
+        state.level, state.continent, state.country, state.city
+      );
+      // Keep a URL-supplied grain (e.g. grain=event) when it is still valid
+      // for the current scope; map navigation resets via keepDynGrain=false.
+      if (!opts.keepDynGrain || !state.dynGrain || allowed.indexOf(state.dynGrain) === -1) {
+        state.dynGrain = EGDynamics.naturalGrain(state.level, state.country, state.city);
+      }
       state.dynHighlightKey = null;
       if (state.dynEventId == null) state.dynEditionKey = null;
     }
@@ -5980,22 +6147,42 @@
     });
     document.getElementById("methodIslandClose").addEventListener("click", closeMethod);
     document.getElementById("methodLayerBackdrop").addEventListener("click", closeMethod);
-    var dynBtn = document.getElementById("dynOpenBtn");
-    if (dynBtn && dynamicsLocallyEnabled()) {
-      dynBtn.hidden = false;
-      dynBtn.addEventListener("click", function () {
-        if (state.dynOpen) EGDynamicsPanel.close(dynHost());
-        else {
-          closeMethod();
-          closeTipPops();
-          EGDynamicsPanel.open(dynHost());
+    var dynAdvBtn = document.getElementById("dynAdvBtn");
+    function syncDynamicsAvailability() {
+      var enabled = dynamicsLocallyEnabled();
+      if (dynAdvBtn) {
+        if (enabled) {
+          dynAdvBtn.hidden = false;
+          dynAdvBtn.removeAttribute("aria-hidden");
+        } else {
+          dynAdvBtn.hidden = true;
+          dynAdvBtn.setAttribute("aria-hidden", "true");
         }
-      });
-    } else if (dynBtn) {
-      dynBtn.hidden = true;
-      dynBtn.setAttribute("aria-hidden", "true");
-      state.dynOpen = false;
+      }
+      if (!enabled) {
+        if (state.dynOpen && window.EGDynamicsPanel) {
+          EGDynamicsPanel.close(dynHost());
+        }
+        state.dynOpen = false;
+      }
     }
+    syncDynamicsAvailability();
+    function toggleDynamicsLayer() {
+      if (!dynamicsLocallyEnabled()) return;
+      if (state.dynOpen) EGDynamicsPanel.close(dynHost());
+      else {
+        closeMethod();
+        closeTipPops();
+        EGDynamicsPanel.open(dynHost());
+      }
+    }
+    if (dynAdvBtn && !dynAdvBtn.getAttribute("data-dyn-click")) {
+      dynAdvBtn.setAttribute("data-dyn-click", "1");
+      dynAdvBtn.addEventListener("click", toggleDynamicsLayer);
+    }
+    window.addEventListener("resize", function () {
+      syncDynamicsAvailability();
+    });
     document.getElementById("dynCloseBtn").addEventListener("click", function () {
       EGDynamicsPanel.close(dynHost());
     });
@@ -6087,7 +6274,7 @@
       state.tiersData = pair[1];
       readUrl();
       normalizeGeoFromData();
-      resetListGrainOnMapNav();
+      resetListGrainOnMapNav({ keepDynGrain: true });
       initControls();
       writeUrl();
       render();
@@ -6096,12 +6283,12 @@
       }
     })
     .catch(function (err) {
-      var list = document.getElementById("regionList");
-      if (list) {
-        list.innerHTML =
-          '<div class="empty">Could not load data: ' + esc(err.message) + "</div>";
-      }
+      showServeHint(err && err.message);
     });
+
+  if (location.protocol === "file:") {
+    showServeHint("file protocol");
+  }
 })();
   </script>
 </body>

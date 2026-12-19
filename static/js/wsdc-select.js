@@ -22,19 +22,107 @@
     });
   }
 
+  function menuFor(dd) {
+    return dd._wsdcPortedMenu || dd.querySelector(".wsdc-dd__menu");
+  }
+
+  function restorePortedMenu(dd) {
+    var menu = dd._wsdcPortedMenu;
+    var slot = dd._wsdcMenuSlot;
+    if (!menu) return;
+    menu.classList.remove("is-ported-open", "wsdc-dd__menu--uncapped");
+    menu.style.position = "";
+    menu.style.top = "";
+    menu.style.left = "";
+    menu.style.right = "";
+    menu.style.minWidth = "";
+    menu.style.zIndex = "";
+    delete menu.dataset.wsdcFixed;
+    if (slot && slot.parentNode) {
+      slot.parentNode.insertBefore(menu, slot);
+      slot.parentNode.removeChild(slot);
+    } else if (menu.parentNode) {
+      menu.parentNode.removeChild(menu);
+    }
+    dd._wsdcPortedMenu = null;
+    dd._wsdcMenuSlot = null;
+  }
+
+  /*
+   * Dynamics menus inside the island: transform creates a fixed containing block
+   * and overflow clips. Port to body and pin to the trigger in viewport coords.
+   * Covers table grain/metric selects, From/To period years, edition year.
+   */
+  function shouldPortDynMenu(dd) {
+    return !!(
+      dd.closest(".dyn-table") ||
+      dd.closest(".dyn-island__controls") ||
+      dd.closest(".dyn-edition-year-switch")
+    );
+  }
+
+  function pinFixedMenu(dd) {
+    var btn = dd.querySelector(".wsdc-dd__btn");
+    if (!btn || !shouldPortDynMenu(dd)) {
+      restorePortedMenu(dd);
+      return;
+    }
+    var menu = menuFor(dd);
+    if (!menu) return;
+    if (!dd._wsdcPortedMenu) {
+      var slot = document.createComment("wsdc-dd-menu");
+      menu.parentNode.insertBefore(slot, menu);
+      document.body.appendChild(menu);
+      dd._wsdcMenuSlot = slot;
+      dd._wsdcPortedMenu = menu;
+    }
+    var r = btn.getBoundingClientRect();
+    menu.dataset.wsdcFixed = "1";
+    menu.classList.add("is-ported-open");
+    // Period / edition year lists are short — show full list (no 280px clip).
+    if (
+      dd.closest(".dyn-island__controls") ||
+      dd.closest(".dyn-edition-year-switch")
+    ) {
+      menu.classList.add("wsdc-dd__menu--uncapped");
+    } else {
+      menu.classList.remove("wsdc-dd__menu--uncapped");
+    }
+    menu.style.position = "fixed";
+    menu.style.top = Math.round(r.bottom + 6) + "px";
+    menu.style.left = Math.round(r.left) + "px";
+    menu.style.right = "auto";
+    menu.style.minWidth = Math.round(Math.max(r.width, 120)) + "px";
+    menu.style.zIndex = "4000";
+  }
+
+  function repositionOpenMenus() {
+    document.querySelectorAll(".wsdc-dd.is-open").forEach(pinFixedMenu);
+  }
+
   function closeAll(except) {
     document.querySelectorAll(".wsdc-dd.is-open").forEach(function (dd) {
       if (except && dd === except) return;
       dd.classList.remove("is-open");
       var btn = dd.querySelector(".wsdc-dd__btn");
-      var menu = dd.querySelector(".wsdc-dd__menu");
+      var menu = menuFor(dd);
       if (btn) btn.setAttribute("aria-expanded", "false");
       if (menu) menu.setAttribute("aria-hidden", "true");
+      restorePortedMenu(dd);
+    });
+    // Host may have been destroyed mid-open (Dynamics re-render) — drop orphans.
+    var owned = [];
+    document.querySelectorAll(".wsdc-dd").forEach(function (dd) {
+      if (dd._wsdcPortedMenu) owned.push(dd._wsdcPortedMenu);
+    });
+    document.querySelectorAll("body > .wsdc-dd__menu.is-ported-open").forEach(function (menu) {
+      if (owned.indexOf(menu) !== -1) return;
+      if (menu.parentNode) menu.parentNode.removeChild(menu);
     });
   }
 
   function rebuildMenu(dd, select) {
-    var menu = dd.querySelector(".wsdc-dd__menu");
+    var menu = menuFor(dd);
     var valueEl = dd.querySelector(".wsdc-dd__value");
     if (!menu || !valueEl) return;
     menu.innerHTML = "";
@@ -125,6 +213,7 @@
         dd.classList.add("is-open");
         toggle.setAttribute("aria-expanded", "true");
         menu.setAttribute("aria-hidden", "false");
+        pinFixedMenu(dd);
       }
     });
 
@@ -134,12 +223,14 @@
       e.preventDefault();
       e.stopPropagation();
       var value = optBtn.getAttribute("data-value");
-      if (select.value !== value) {
-        select.value = value;
+      var changed = select.value !== value;
+      if (changed) select.value = value;
+      rebuildMenu(dd, select);
+      /* Restore ported menu before change handlers re-render the table. */
+      closeAll();
+      if (changed) {
         select.dispatchEvent(new Event("change", { bubbles: true }));
       }
-      rebuildMenu(dd, select);
-      closeAll();
     });
 
     select.addEventListener("change", function () {
@@ -173,6 +264,8 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") closeAll();
     });
+    window.addEventListener("scroll", repositionOpenMenus, true);
+    window.addEventListener("resize", repositionOpenMenus);
   }
 
   if (document.readyState === "loading") {
@@ -187,5 +280,6 @@
     enhance: enhance,
     refresh: refresh,
     enhanceAll: enhanceAll,
+    closeAll: closeAll,
   };
 })(window);
