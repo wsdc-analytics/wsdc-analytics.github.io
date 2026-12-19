@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="Are WSDC events growing or shrinking — and where? Compare event entries by event and roll them up from world to city, with exact and estimated headcounts." />
+  <meta name="description" content="Are WSDC events growing or shrinking — and where? Compare entries by event and roll them up from world to city, with exact and estimated headcounts." />
   <title>Event Trends Monitor | WSDC Analytics</title>
   <link rel="canonical" href="https://wsdc-analytics.github.io/event_growth_dashboard_en.html">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1345,7 +1345,7 @@
     Click a pill to show only those events; All shows the whole area.
   </div>
   <div class="eg-tip-pop" id="kpiTipPop" role="tooltip" hidden>
-    All: area totals, this year vs last year (YTD if the year is still open: closed months full, open month matched events only).
+    All: area totals, this year vs last year (YTD while the selected year matches data through — including December: closed months full, open month matched events only).
     Growing / Declining / Stable: Entries and Entries / event compare those events to their own previous editions.
     New: Entries and Entries / event are totals for new editions in the selected year (no vs-previous comparison) —
     including debuts, returns after a multi-year gap, and renamed or relocated series.
@@ -1408,7 +1408,7 @@
         <details class="method-sec" open>
           <summary>What this shows</summary>
           <div class="method-sec__body">
-            <p>Each row in the data is one <strong>event edition</strong> in one year: how many competitors entered, and whether that headcount grew or shrank versus the previous edition of the same event.</p>
+            <p>Each row in the data is one <strong>event edition</strong> in one year: how many entries there were, and whether that headcount grew or shrank versus the previous edition of the same event.</p>
             <p><strong>Entries</strong> for one event edition = leader + follower entries in its skill-level Jack &amp; Jill divisions (Newcomer through Champion), taken from official WSDC results. Age-group, Strictly and other divisions are not counted. One dancer at 3 events = 3 entries; sums are not unique people. Edition numbers (<strong>#N</strong>) use the full WSDC history from 1991. Map pins and venue lines use hotel and geo enrichment when available.</p>
             <p>The map and list roll those editions up by geography — world → continent → country → state (US) → city — so you can see where the scene is expanding or contracting. A region’s Entries is the <strong>sum</strong> over every event held there in the selected period; <strong>Entries / event</strong> is that sum divided by the number of events (one-event places match that event’s headcount):</p>
             <ul>
@@ -1422,9 +1422,9 @@
         <details class="method-sec">
           <summary>YTD vs YoY</summary>
           <div class="method-sec__body">
-            <p>When the selected year is still open (it matches <em>data through</em> and the month is before December), both years use <strong>year-to-date</strong>: closed months (January through the month before <em>data through</em>) are compared in full on both sides.</p>
-            <p>The <em>open</em> month (the <em>data through</em> month, while <em>as of</em> is still inside that month) is matched-pair only: current counts every published edition in that month; prior counts only the previous-year editions of those same events (<code>event_id</code>, allowing ±1 calendar month for WSDC date flex). Other prior-year events in that month are held out until the month closes.</p>
-            <p>Once <em>as of</em> moves past that month (or <em>data through</em> advances), the month is treated as closed — full prior sum — and missing series can show as Absent. Finished years compare full calendar years — <strong>YoY</strong>. The side panel always says which mode is active.</p>
+            <p>When the selected year is still open (it matches <em>data through</em>, including December), both years use <strong>year-to-date</strong>: closed months (January through the month before <em>data through</em>) are compared in full on both sides.</p>
+            <p>The <em>open</em> month (the <em>data through</em> month, while <em>as of</em> is still inside that month) is matched-pair only: current counts every published edition in that month; prior counts only the previous-year editions of those same events (<code>event_id</code>, allowing ±1 calendar month for WSDC date flex). Other prior-year events in that month are held out until the month closes — so early December does not compare against a full prior December.</p>
+            <p>Once <em>as of</em> moves past that month (or <em>data through</em> advances), the month is treated as closed — full prior sum — and missing series can show as Absent. Finished years (selected year before the <em>data through</em> year) compare full calendar years — <strong>YoY</strong>. The side panel always says which mode is active.</p>
           </div>
         </details>
         <details class="method-sec">
@@ -1432,7 +1432,7 @@
           <div class="method-sec__body">
             <p>Every edition gets a status from its own previous edition:</p>
             <ul>
-              <li><strong>Growing / Declining</strong> — change of at least 10% <em>and</em> at least 10 competitors</li>
+              <li><strong>Growing / Declining</strong> — change of at least 10% <em>and</em> at least 10 entries</li>
               <li><strong>Stable</strong> — smaller change</li>
               <li><strong>New</strong> — filter groups debuts, returns after a multi-year gap, and renamed series. Event chips say <em>Debut</em>, <em>Returning</em> or <em>Renamed</em> (same yellow)</li>
             </ul>
@@ -1444,9 +1444,9 @@
         <details class="method-sec">
           <summary>Area colors vs event trends</summary>
           <div class="method-sec__body">
-            <p>With <strong>All</strong>, a region’s color is the <em>area</em> trend: total competitors this period vs the same geography last period (YTD or YoY).</p>
+            <p>With <strong>All</strong>, a region’s color is the <em>area</em> trend: total entries this period vs the same geography last period (YTD or YoY).</p>
             <p>If the area had no events in the prior period but returning editions still have a previous edition of their own (gap year for the geography), the area uses that event-pair change — so it is not labeled <strong>New</strong> merely because last year’s calendar total was zero.</p>
-            <p><strong>New</strong> on an area means that geography had no competitors in the prior window. A city that already hosted events last year stays on calendar YoY even when every current edition is a brand-new series (e.g. Ottawa 2026: Swing in Bloom after BTO Open moved) — that is <strong>Growing</strong> / <strong>Declining</strong> / <strong>Stable</strong>, not New.</p>
+            <p><strong>New</strong> on an area means that geography had no entries in the prior window. A city that already hosted events last year stays on calendar YoY even when every current edition is a brand-new series (e.g. Ottawa 2026: Swing in Bloom after BTO Open moved) — that is <strong>Growing</strong> / <strong>Declining</strong> / <strong>Stable</strong>, not New.</p>
             <p>With a status pill active, the map instead shows where those events are: darker where more of the selected events took place.</p>
           </div>
         </details>
@@ -1466,7 +1466,7 @@
           </div>
         </details>
         <details class="method-sec">
-          <summary>Exact vs estimated competitors</summary>
+          <summary>Exact vs estimated entries</summary>
           <div class="method-sec__body">
             <p>Most headcounts come from official WSDC event results. When a count is missing, the dashboard uses the midpoint of the WSDC points-tier range for that edition and marks it <strong>est.</strong> in tooltips and the city event list.</p>
           </div>
@@ -1476,7 +1476,7 @@
   </div>
 
   <script src="static/vendor/maplibre/maplibre-gl.js"></script>
-  <script src="static/js/site-chrome.js?v=20261106d"></script>
+  <script src="static/js/site-chrome.js?v=20261210a"></script>
   <script src="static/js/wsdc-select.js?v=20261219fr"></script>
   <script src="static/js/eg_venue_helpers.js?v=20261031-eg"></script>
   <script src="static/js/wsdc_city_venue.js?v=20261114b"></script>
@@ -1487,7 +1487,7 @@
   "use strict";
 
   // Bumped by scripts/sync_analytics_site.sh after each full-parse data push.
-  var DATA_VER = "20261216-sync";
+  var DATA_VER = "20261217-sync";
   var LIST_METRICS = {
     competitors: true,
     events: true,
@@ -2712,9 +2712,12 @@
     var asOfYear = asOfParts ? Number(asOfParts[0]) : null;
     var asOfMonth = asOfParts ? Number(asOfParts[1]) : null;
 
+    // Open year (including December) → matched YTD. Do not force YoY in Dec:
+    // early-month data_through=YYYY-12 would otherwise compare a partial Dec
+    // against the full prior December.
     var mode = "yoy";
     if (year != null && throughYear != null && year === throughYear &&
-        throughMonth != null && throughMonth < 12) {
+        throughMonth != null) {
       mode = "ytd";
     }
 

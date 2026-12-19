@@ -192,7 +192,7 @@ assert.strictEqual(
   "period parts sum to net"
 );
 // Checkpoint values follow the current event_growth.json cut (data_through).
-assert.strictEqual(de.period.parts.ex, 688, "Germany period existing");
+assert.strictEqual(de.period.parts.ex, 682, "Germany period existing");
 assert.strictEqual(de.period.parts.nw + de.period.parts.rt, 2725, "Germany period new+returning");
 assert.strictEqual(de.period.parts.gn, -304, "Germany period gone");
 var y2022 = de.yearly.find(function (y) { return y.year === 2022; });
@@ -201,7 +201,7 @@ var y2025 = de.yearly.find(function (y) { return y.year === 2025; });
 assert.ok(y2025 && y2025.parts.nw === 1299, "Germany 2025 new");
 var y2026 = de.yearly.find(function (y) { return y.year === 2026; });
 assert.ok(y2026, "Germany 2026 yearly");
-assert.strictEqual(y2026.parts.ex, -102, "Germany 2026 existing");
+assert.strictEqual(y2026.parts.ex, -108, "Germany 2026 existing");
 assert.strictEqual(y2026.parts.nw, 1110, "Germany 2026 new");
 assert.strictEqual(y2026.parts.gn, 0, "Germany 2026 gone");
 
