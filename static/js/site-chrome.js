@@ -80,7 +80,7 @@
     },
     growthTip: {
       ru: "Где растёт или падает число участников WSDC-ивентов",
-      en: "Where WSDC event competitor counts grow or shrink",
+      en: "Where WSDC event entries grow or shrink",
       es: "Dónde crece o baja el número de participantes en eventos WSDC",
     },
   };
