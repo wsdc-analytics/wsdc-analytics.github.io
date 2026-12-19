@@ -2703,10 +2703,24 @@
     return String(f.label || "") + (f.detail ? " · " + f.detail : "");
   }
 
+  /** Multi-line tip: title, then each "; "-separated detail on its own row. */
+  function editionFlagTipHtml(f) {
+    if (!f) return "";
+    var title = String(f.label || f.id || "");
+    var detail = String(f.detail || "").trim();
+    var html = '<div class="dyn-float-tip__y">' + esc(title) + "</div>";
+    if (!detail) return html;
+    detail.split(/\s*;\s*/).filter(Boolean).forEach(function (line) {
+      html += '<div class="dyn-float-tip__plain dyn-float-tip__plain--line">' +
+        esc(line) + "</div>";
+    });
+    return html;
+  }
+
   function editionFlagPillHtml(f) {
-    var tip = editionFlagTipText(f);
-    return '<span class="dyn-flag dyn-flag--inline" tabindex="0" data-dyn-tip="' +
-      esc(tip) + '">' + esc(f.label || f.id) + "</span>";
+    var tipHtml = editionFlagTipHtml(f);
+    return '<span class="dyn-flag dyn-flag--inline" tabindex="0" data-tip-enc="' +
+      encodeURIComponent(tipHtml) + '">' + esc(f.label || f.id) + "</span>";
   }
 
   function editionPanelTitleHtml(titleHtml, flags) {
@@ -2719,23 +2733,38 @@
       pills + "</div>";
   }
 
-  /** Per-role division drops (same thresholds as editionFlags). */
-  function roleDivisionDropFlag(EG, tRow, tPrev, role) {
-    if (!tRow || !tPrev) return null;
+  /**
+   * Divisions that tripped the drop threshold for a role
+   * (null role = Leader + Follower combined, same as editionFlags).
+   */
+  function roleDroppedDivisions(EG, tRow, tPrev, role) {
+    var out = [];
+    if (!tRow || !tPrev) return out;
     var rules = EG.DYNAMICS_RULES;
-    var cur = EG.divisionCounts(tRow, role);
-    var prev = EG.divisionCounts(tPrev, role);
-    var parts = [];
+    var cur = EG.divisionCounts(tRow, role || null);
+    var prev = EG.divisionCounts(tPrev, role || null);
     rules.divisions.forEach(function (div) {
       var c = cur[div] || 0;
       var p = prev[div] || 0;
       if (p < rules.divisionMinCount) return;
-      if (c <= p * (1 - rules.divisionDropPct)) {
-        var pct = p ? Math.round((1 - c / p) * 100) : 0;
-        parts.push(div + " " + c + " vs " + p + " (−" + pct + "%)");
-      }
+      if (c <= p * (1 - rules.divisionDropPct)) out.push(div);
     });
-    if (!parts.length) return null;
+    return out;
+  }
+
+  /** Per-role division drops (same thresholds as editionFlags). */
+  function roleDivisionDropFlag(EG, tRow, tPrev, role) {
+    var dropped = roleDroppedDivisions(EG, tRow, tPrev, role);
+    if (!dropped.length) return null;
+    var rules = EG.DYNAMICS_RULES;
+    var cur = EG.divisionCounts(tRow, role || null);
+    var prev = EG.divisionCounts(tPrev, role || null);
+    var parts = dropped.map(function (div) {
+      var c = cur[div] || 0;
+      var p = prev[div] || 0;
+      var pct = p ? Math.round((1 - c / p) * 100) : 0;
+      return div + " " + c + " vs " + p + " (−" + pct + "%)";
+    });
     return {
       id: "div_drop",
       label: "Division drop",
@@ -2743,11 +2772,111 @@
     };
   }
 
-  function editionRoleTable(EG, role, tRow, tPrev, hasPrev, selectedDiv, titleFlags) {
+  function isMarkedDivision(markSet, div) {
+    return !!(markSet && markSet[normDivisionKey(div)]);
+  }
+
+  function divNameSet(list) {
+    var set = Object.create(null);
+    (list || []).forEach(function (div) {
+      set[normDivisionKey(div)] = true;
+    });
+    return set;
+  }
+
+  /** Divisions where |L share − F share| ≥ roleImbalancePct. */
+  function roleImbalancedDivisions(EG, tRow) {
+    var out = [];
+    if (!tRow) return out;
+    var rules = EG.DYNAMICS_RULES;
+    rules.divisions.forEach(function (div) {
+      var cell = (tRow.counts && tRow.counts[div]) || {};
+      var L = Number(cell.Leader) || 0;
+      var F = Number(cell.Follower) || 0;
+      var tot = L + F;
+      if (tot < rules.divisionMinCount) return;
+      if (Math.abs(L / tot - F / tot) >= rules.roleImbalancePct) out.push(div);
+    });
+    return out;
+  }
+
+  function roleImbalanceFlag(EG, tRow) {
+    var imbalanced = roleImbalancedDivisions(EG, tRow);
+    if (!imbalanced.length) return null;
+    var parts = imbalanced.map(function (div) {
+      var cell = (tRow.counts && tRow.counts[div]) || {};
+      var L = Number(cell.Leader) || 0;
+      var F = Number(cell.Follower) || 0;
+      return div + " L " + L + " / F " + F;
+    });
+    return {
+      id: "role_imbalance",
+      label: "Role imbalance",
+      detail: parts.join("; ")
+    };
+  }
+
+  function editionDivRowHtml(div, cellsHtml, selectedDiv, droppedSet, imbalanceSet) {
+    var selectedKey = normDivisionKey(selectedDiv);
+    var active = selectedKey && normDivisionKey(div) === selectedKey;
+    var drop = isMarkedDivision(droppedSet, div);
+    var imb = isMarkedDivision(imbalanceSet, div);
+    return '<tr class="dyn-edition-div-row' +
+      (active ? " is-active" : "") +
+      (drop ? " is-drop" : "") +
+      (imb ? " is-imbalance" : "") +
+      '" data-dyn-ed-div="' + esc(div) +
+      '" data-dyn-tip="Show points recipients">' +
+      "<td><button type=\"button\" class=\"dyn-ed-div-btn\" data-dyn-ed-div=\"" +
+      esc(div) + '">' + esc(div) + "</button></td>" +
+      cellsHtml +
+      "</tr>";
+  }
+
+  /** Combined L+F entries / Δ — left of the role tables. */
+  function editionTotalTable(EG, tRow, tPrev, hasPrev, selectedDiv, titleFlags, droppedSet, imbalanceSet) {
     var totalEntries = 0;
     var totalDelta = 0;
     var hasDelta = false;
-    var selectedKey = normDivisionKey(selectedDiv);
+    var body = EG.DYNAMICS_RULES.divisions.map(function (div) {
+      var cur = (tRow && tRow.counts && tRow.counts[div]) || {};
+      var prv = (tPrev && tPrev.counts && tPrev.counts[div]) || {};
+      var c = (Number(cur.Leader) || 0) + (Number(cur.Follower) || 0);
+      var p = (Number(prv.Leader) || 0) + (Number(prv.Follower) || 0);
+      if (c <= 0 && p <= 0) return "";
+      var dlt = hasPrev ? c - p : null;
+      totalEntries += c;
+      if (dlt != null) {
+        totalDelta += dlt;
+        hasDelta = true;
+      }
+      return editionDivRowHtml(
+        div,
+        '<td class="num">' + esc(fmtN(c)) + "</td>" +
+          '<td class="num">' + esc(fmtDeltaInt(dlt)) + "</td>",
+        selectedDiv,
+        droppedSet,
+        imbalanceSet
+      );
+    }).join("");
+    return '<div class="dyn-edition__role dyn-edition__role--total">' +
+      editionPanelTitleHtml("Total", titleFlags) +
+      '<table class="dyn-table dyn-edition__table"><thead><tr>' +
+      "<th>Division</th><th class=\"num\">Entries</th>" +
+      '<th class="num" data-dyn-tip="Entries vs previous edition">Δ vs prior</th>' +
+      "</tr></thead><tbody>" +
+      body +
+      "</tbody><tfoot><tr>" +
+      "<td>Total</td>" +
+      '<td class="num">' + esc(fmtN(totalEntries)) + "</td>" +
+      '<td class="num">' + esc(hasDelta ? fmtDeltaInt(totalDelta) : "—") + "</td>" +
+      "</tr></tfoot></table></div>";
+  }
+
+  function editionRoleTable(EG, role, tRow, tPrev, hasPrev, selectedDiv, titleFlags, droppedSet) {
+    var totalEntries = 0;
+    var totalDelta = 0;
+    var hasDelta = false;
     var body = EG.DYNAMICS_RULES.divisions.map(function (div) {
       var cur = (tRow && tRow.counts && tRow.counts[div]) || {};
       var prv = (tPrev && tPrev.counts && tPrev.counts[div]) || {};
@@ -2762,16 +2891,17 @@
         totalDelta += dlt;
         hasDelta = true;
       }
-      var active = selectedKey && normDivisionKey(div) === selectedKey;
-      return '<tr class="dyn-edition-div-row' + (active ? " is-active" : "") +
-        '" data-dyn-ed-div="' + esc(div) +
-        '" data-dyn-tip="Show points recipients">' +
-        "<td><button type=\"button\" class=\"dyn-ed-div-btn\" data-dyn-ed-div=\"" +
-        esc(div) + '">' + esc(div) + "</button></td>" +
+      return editionDivRowHtml(
+        div,
         '<td class="num">' + esc(fmtN(c)) + "</td>" +
-        '<td class="num">' + esc(fmtDeltaInt(dlt)) + "</td>" +
-        '<td class="num">' + esc(String(tiersCur[role] != null ? tiersCur[role] : "—")) +
-        "</td></tr>";
+          '<td class="num">' + esc(fmtDeltaInt(dlt)) + "</td>" +
+          '<td class="num">' +
+          esc(String(tiersCur[role] != null ? tiersCur[role] : "—")) +
+          "</td>",
+        selectedDiv,
+        droppedSet,
+        null
+      );
     }).join("");
     return '<div class="dyn-edition__role">' +
       editionPanelTitleHtml(esc(role) + "s", titleFlags) +
@@ -3096,32 +3226,43 @@
       } else if (id === "div_drop" || id.indexOf("div_drop_") === 0) {
         // Role-specific chips built below.
       } else if (id === "role_imbalance") {
-        otherFlags.push(f);
+        // Rebuilt per-division below (ignore edition-wide total share).
       } else {
         otherFlags.push(f);
       }
     });
+    otherFlags.forEach(function (f) {
+      venueFlags.push(f);
+    });
+    var totalFlags = [];
     var leaderFlags = [];
     var followerFlags = [];
+    var droppedTotal = roleDroppedDivisions(EG, tRow, tPrev, null);
+    var droppedL = roleDroppedDivisions(EG, tRow, tPrev, "Leader");
+    var droppedF = roleDroppedDivisions(EG, tRow, tPrev, "Follower");
+    var imbalanced = roleImbalancedDivisions(EG, tRow);
+    var dropTotal = roleDivisionDropFlag(EG, tRow, tPrev, null);
     var dropL = roleDivisionDropFlag(EG, tRow, tPrev, "Leader");
     var dropF = roleDivisionDropFlag(EG, tRow, tPrev, "Follower");
+    var imbFlag = roleImbalanceFlag(EG, tRow);
+    if (dropTotal) totalFlags.push(dropTotal);
+    if (imbFlag) totalFlags.push(imbFlag);
     if (dropL) leaderFlags.push(dropL);
     if (dropF) followerFlags.push(dropF);
-    // Role imbalance highlights both role tables.
-    otherFlags.forEach(function (f) {
-      if (f.id === "role_imbalance") {
-        leaderFlags.push(f);
-        followerFlags.push(f);
-      } else {
-        venueFlags.push(f);
-      }
-    });
 
     var selectedDiv = host.state.dynEditionDivision || null;
     var rolesHtml =
       '<div class="dyn-edition__roles">' +
-      editionRoleTable(EG, "Leader", tRow, tPrev, !!prev, selectedDiv, leaderFlags) +
-      editionRoleTable(EG, "Follower", tRow, tPrev, !!prev, selectedDiv, followerFlags) +
+      editionTotalTable(
+        EG, tRow, tPrev, !!prev, selectedDiv, totalFlags,
+        divNameSet(droppedTotal), divNameSet(imbalanced)
+      ) +
+      editionRoleTable(
+        EG, "Leader", tRow, tPrev, !!prev, selectedDiv, leaderFlags, divNameSet(droppedL)
+      ) +
+      editionRoleTable(
+        EG, "Follower", tRow, tPrev, !!prev, selectedDiv, followerFlags, divNameSet(droppedF)
+      ) +
       "</div>";
 
     var place = [edition.city, edition.country].filter(Boolean).join(", ");
@@ -3615,16 +3756,30 @@
       });
     }
     rootEl.querySelectorAll("[data-tip-enc]").forEach(function (el) {
-      el.addEventListener("mousemove", function (ev) {
+      function tipHtmlFromEnc() {
         var enc = el.getAttribute("data-tip-enc") || "";
-        var html = "";
-        try { html = decodeURIComponent(enc); } catch (err) { html = ""; }
+        try { return decodeURIComponent(enc); } catch (err) { return ""; }
+      }
+      el.addEventListener("mousemove", function (ev) {
+        var html = tipHtmlFromEnc();
         if (!html) return;
         showFloatTip(body, html, ev.clientX, ev.clientY);
       });
       el.addEventListener("mouseleave", function () {
         hideFloatTip(body);
       });
+      // Flag pills (and other tabindex tips) need keyboard parity with data-dyn-tip.
+      if (el.getAttribute("tabindex") != null) {
+        el.addEventListener("focus", function () {
+          var html = tipHtmlFromEnc();
+          if (!html) return;
+          var r = el.getBoundingClientRect();
+          showFloatTip(body, html, r.left + r.width / 2, r.bottom);
+        });
+        el.addEventListener("blur", function () {
+          hideFloatTip(body);
+        });
+      }
     });
     var sortMetricSel = rootEl.querySelector("#dynSortMetric");
     if (sortMetricSel) {
