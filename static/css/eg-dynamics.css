@@ -1754,6 +1754,18 @@ body.is-dyn-open [data-site-chrome] {
   line-height: 1.25;
   font-size: 12px;
 }
+.dyn-ed-points__person {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+.dyn-ed-points__table .dyn-ed-points__person {
+  display: inline-block;
+  vertical-align: bottom;
+}
 /* Sparse lists: natural row height, same side pad as places. */
 .dyn-ed-points__pool-list[data-count="0"] .dyn-ed-points__name,
 .dyn-ed-points__pool-list[data-count="1"] .dyn-ed-points__name,
