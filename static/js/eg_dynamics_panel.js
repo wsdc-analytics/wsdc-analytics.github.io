@@ -2678,8 +2678,7 @@
     var editionsPane =
       '<div class="dyn-event-split__pane dyn-event-editions">' +
       '<div class="dyn-table-head dyn-event-editions__head">' +
-      '<div class="dyn-table-head__title">Editions</div>' +
-      '<span class="dyn-muted dyn-event-editions__count">' + esc(editionsCountLbl) + "</span>" +
+      '<div class="dyn-table-head__title">' + esc(editionsCountLbl) + "</div>" +
       editionsTableInfoHtml() +
       "</div>" +
       table +
