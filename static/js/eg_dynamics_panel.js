@@ -2281,6 +2281,7 @@
       }
     }
 
+    var EG = root.EGDynamics;
     (eventEditions || []).forEach(function (e) {
       var block = findEditionPoints(e, pointsData);
       if (!block) return;
@@ -2289,7 +2290,8 @@
       });
       if (!skillDivs.length) return;
       covered += 1;
-      var edLabel = String(e.year || "");
+      // Same calendar year can have 2 editions — disambiguate like the edition select.
+      var edLabel = editionLabelForSelect(EG, e, eventEditions);
       skillDivs.forEach(function (div) {
         var divName = div.division || "";
         (div.places || []).forEach(function (pl) {
