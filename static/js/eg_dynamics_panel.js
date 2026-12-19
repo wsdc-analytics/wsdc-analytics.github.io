@@ -2179,34 +2179,62 @@
     return '<div class="dyn-note-dots">' + dots.join("") + "</div>";
   }
 
-  /** Parse "Name (+N) [total] 🟡" → { name, award }. */
+  /**
+   * Parse "Name (+N) [divTotal] #dancerId 🟡" → { name, award, dancerId }.
+   * Buckets by dancerId when present (same display name, different WSDC #).
+   */
   function parseAwardedPerson(raw) {
     var s = String(raw || "")
       .replace(/\uD83D\uDFE1/g, "")
       .replace(/\uD83D\uDFE2/g, "")
       .trim();
-    var m = s.match(/^(.+?)\s*\(\+(\d+)\)/);
+    var dancerId = null;
+    var idM = s.match(/#(\d+)\s*$/);
+    if (idM) {
+      dancerId = idM[1];
+      s = s.slice(0, idM.index).trim();
+    }
+    var m = s.match(/^(.+?)\s*\(\+(\d+(?:\.\d+)?)\)/);
     if (!m) return null;
-    return { name: m[1].trim(), award: Number(m[2]) };
+    return {
+      name: m[1].trim(),
+      award: Number(m[2]),
+      dancerId: dancerId
+    };
   }
 
-  function ensureHighlightBucket(map, name) {
-    var key = String(name || "");
-    if (!Object.prototype.hasOwnProperty.call(map, key)) {
-      map[key] = { value: 0, rows: [] };
+  function highlightPersonKey(parsed) {
+    if (parsed && parsed.dancerId) return "#" + String(parsed.dancerId);
+    return String((parsed && parsed.name) || "");
+  }
+
+  function ensureHighlightBucket(map, key, name, dancerId) {
+    var k = String(key || "");
+    if (!Object.prototype.hasOwnProperty.call(map, k)) {
+      map[k] = {
+        value: 0,
+        rows: [],
+        name: name || k,
+        dancerId: dancerId || null
+      };
     }
-    return map[key];
+    return map[k];
   }
 
   function topNFromBuckets(map, n) {
-    return Object.keys(map).map(function (name) {
+    return Object.keys(map).map(function (key) {
+      var b = map[key];
       return {
-        name: name,
-        value: map[name].value,
-        items: map[name].rows || []
+        key: key,
+        name: b.name,
+        dancerId: b.dancerId || null,
+        value: b.value,
+        items: b.rows || []
       };
     }).sort(function (a, b) {
-      return b.value - a.value || a.name.localeCompare(b.name);
+      return b.value - a.value ||
+        String(a.name).localeCompare(String(b.name)) ||
+        String(a.dancerId || "").localeCompare(String(b.dancerId || ""));
     }).slice(0, n || 5);
   }
 
@@ -2261,21 +2289,26 @@
     var byWins = Object.create(null);
     var covered = 0;
 
-    function addResult(name, award, row, opts) {
+    function addResult(parsed, award, row, opts) {
       opts = opts || {};
-      var pb = ensureHighlightBucket(byPoints, name);
+      if (!parsed || !parsed.name) return;
+      var key = highlightPersonKey(parsed);
+      if (!key) return;
+      var name = parsed.name;
+      var dancerId = parsed.dancerId || null;
+      var pb = ensureHighlightBucket(byPoints, key, name, dancerId);
       pb.value += award;
       pb.rows.push(row);
-      var fb = ensureHighlightBucket(byFinals, name);
+      var fb = ensureHighlightBucket(byFinals, key, name, dancerId);
       fb.value += 1;
       fb.rows.push(row);
       if (opts.podium) {
-        var pod = ensureHighlightBucket(byPodium, name);
+        var pod = ensureHighlightBucket(byPodium, key, name, dancerId);
         pod.value += 1;
         pod.rows.push(row);
       }
       if (opts.win) {
-        var wb = ensureHighlightBucket(byWins, name);
+        var wb = ensureHighlightBucket(byWins, key, name, dancerId);
         wb.value += 1;
         wb.rows.push(row);
       }
@@ -2309,14 +2342,15 @@
                 var parsed = parseAwardedPerson(raw);
                 if (!parsed || !parsed.name) return;
                 var award = isFinite(parsed.award) ? parsed.award : 0;
-                addResult(parsed.name, award, {
+                addResult(parsed, award, {
                   year: Number(e.year) || 0,
                   month: Number(e.month) || 0,
                   edition: edLabel,
                   division: divName,
                   place: "F",
                   award: award,
-                  role: role
+                  role: role,
+                  dancerId: parsed.dancerId || null
                 }, { podium: false, win: false });
               });
             });
@@ -2327,14 +2361,15 @@
             var parsed = parseAwardedPerson(pl[role]);
             if (!parsed || !parsed.name) return;
             var award = isFinite(parsed.award) ? parsed.award : 0;
-            addResult(parsed.name, award, {
+            addResult(parsed, award, {
               year: Number(e.year) || 0,
               month: Number(e.month) || 0,
               edition: edLabel,
               division: divName,
               place: place,
               award: award,
-              role: role
+              role: role,
+              dancerId: parsed.dancerId || null
             }, {
               podium: isFinite(placeN) && placeN >= 1 && placeN <= 3,
               win: place === "1"
@@ -2360,10 +2395,17 @@
     });
   }
 
+  function highlightPersonTitle(person) {
+    var name = (person && person.name) || "";
+    var id = person && person.dancerId;
+    if (id) return name + " · #" + String(id);
+    return name;
+  }
+
   function highlightBreakdownTipHtml(kind, person) {
     if (!person) return "";
     var items = sortHighlightItems(person.items);
-    var title = person.name || "";
+    var title = highlightPersonTitle(person);
     var summary = "";
     var lines = "";
     if (kind === "points") {
@@ -2925,7 +2967,7 @@
   function ensureEditionPoints() {
     if (editionPointsCache) return Promise.resolve(editionPointsCache);
     if (editionPointsLoading) return editionPointsLoading;
-    editionPointsLoading = fetch("static/data/edition_points.json?v=20261218q")
+    editionPointsLoading = fetch("static/data/edition_points.json?v=20261219gc")
       .then(function (r) {
         if (!r.ok) throw new Error("edition_points " + r.status);
         return r.json();
@@ -3139,6 +3181,7 @@
       "<ul>" +
       "<li><strong>(+N)</strong> — points earned for this placement.</li>" +
       "<li><strong>[N]</strong> — the dancer’s points total in this division after the event.</li>" +
+      "<li><strong>#N</strong> — WSDC dancer number (same name can have different #).</li>" +
       '<li><span class="dyn-ed-points__pill dyn-ed-points__pill--yellow" aria-hidden="true"></span>' +
       " — this result made them <strong>allowed</strong> to move up a division.</li>" +
       '<li><span class="dyn-ed-points__pill dyn-ed-points__pill--green" aria-hidden="true"></span>' +

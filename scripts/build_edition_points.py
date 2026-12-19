@@ -2,9 +2,9 @@
 """Build static/data/edition_points.json for Dynamics edition cards.
 
 Registry placements (1–5 + Final) per growth edition, keyed by
-`event_id|year|month`. Labels match Point Summary style:
+`event_id|year|month`. Labels match Point Summary style, plus WSDC id:
 
-  Name (+award) [division_total_after_this_event] [🟡|🟢]
+  Name (+award) [division_total_after_this_event] #dancer_id [🟡|🟢]
 
 Markers (same idea as Points Summary):
   🟡 crossed ALLOWED this event (may move up)
@@ -233,15 +233,34 @@ def _pts_label(
     award: float,
     total_after: float,
     marker: str,
+    dancer_id: str,
 ) -> str:
-    return f"{name} (+{_fmt_num(award)}) [{_fmt_num(total_after)}]{marker}"
+    did = str(dancer_id or "").strip()
+    base = f"{name} (+{_fmt_num(award)}) [{_fmt_num(total_after)}]"
+    if did:
+        base = f"{base} #{did}"
+    return base + marker
+
+
+def _label_identity(label: str) -> str:
+    """Prefer #dancer_id for uniqueness; fall back to display name."""
+    s = str(label or "")
+    for ch in ("🟢", "🟡"):
+        s = s.replace(ch, "")
+    s = s.strip()
+    hash_at = s.rfind("#")
+    if hash_at >= 0:
+        tail = s[hash_at + 1 :].strip()
+        if tail.isdigit():
+            return "#" + tail
+    return s.split(" (+", 1)[0].strip() or s
 
 
 def _uniq_keep(seq: list[tuple[str, float]]) -> list[tuple[str, float]]:
     seen: set[str] = set()
     out: list[tuple[str, float]] = []
     for label, pts in seq:
-        key = label.split(" (+", 1)[0]
+        key = _label_identity(label)
         if key in seen:
             continue
         seen.add(key)
@@ -324,7 +343,7 @@ def build(source_dir: Path, growth_path: Path, rules_path: Path) -> dict:
             row.get("event_result_standardized") or row.get("event_result") or ""
         ).strip()
         mark = marker_for(div, y, pts, before, after, epochs)
-        label = _pts_label(names.get(did, did), pts, after, mark)
+        label = _pts_label(names.get(did, did), pts, after, mark, did)
         bucket = editions[name_key][div]
         if res.lower() in ("final", "f"):
             bucket[role + "fin"].append((label, pts))
@@ -377,7 +396,7 @@ def build(source_dir: Path, growth_path: Path, rules_path: Path) -> dict:
         "growth": str(growth_path.name),
         "n_editions": len(out_editions),
         "n_start_dates": len(starts),
-        "label_format": "Name (+award) [division_total_after] [marker]",
+        "label_format": "Name (+award) [division_total_after] #dancer_id [marker]",
         "chronology": "running totals ordered by edition start_date (event_editions / growth)",
         "markers": {
             "yellow": "crossed ALLOWED this event",
