@@ -3034,18 +3034,15 @@
 
   function awardedPersonTipHtml(raw) {
     var parsed = parseAwardedPerson(raw);
-    if (parsed && parsed.name) {
-      var html = '<div class="dyn-float-tip__y">' + esc(parsed.name) + "</div>";
-      if (parsed.dancerId) {
-        html += '<div class="dyn-float-tip__delta">#' +
-          esc(String(parsed.dancerId)) + "</div>";
-      }
-      return html;
+    var withoutId = stripDancerIdFromLabel(raw);
+    if (!withoutId) return "";
+    // Tip: "Name (+N) [total]" then #id on the next line.
+    var html = '<div class="dyn-float-tip__y">' + esc(withoutId) + "</div>";
+    if (parsed && parsed.dancerId) {
+      html += '<div class="dyn-float-tip__delta">#' +
+        esc(String(parsed.dancerId)) + "</div>";
     }
-    var fallback = stripDancerIdFromLabel(raw);
-    return fallback
-      ? '<div class="dyn-float-tip__plain">' + esc(fallback) + "</div>"
-      : "";
+    return html;
   }
 
   function pointsPersonCell(text) {
@@ -3053,6 +3050,7 @@
     var raw = String(text);
     var display = stripDancerIdFromLabel(raw);
     var tip = awardedPersonTipHtml(raw);
+    if (!display) return '<span class="dyn-muted">—</span>';
     if (!tip) return esc(display);
     return '<span class="dyn-ed-points__person" tabindex="0" data-tip-enc="' +
       encodeURIComponent(tip) + '">' + esc(display) + "</span>";
