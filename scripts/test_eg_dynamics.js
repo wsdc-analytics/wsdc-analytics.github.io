@@ -408,4 +408,63 @@ assert.strictEqual(
   worldParts.period.net,
   "World period drivers sum to net"
 );
+// Rebranded series: Dynamics event grain uses the latest title in the period
+var swedenEvt = EG.breakdown(
+  editions, { country: "Sweden" }, "event",
+  { from: 2018, to: 2026 }, through, 50
+);
+var uptown = swedenEvt.rows.find(function (r) {
+  return String(r.key) === "264";
+});
+assert.ok(uptown, "event 264 in Sweden event breakdown");
+assert.strictEqual(uptown.label, "UpTown Swing", "series label is latest name");
+assert.ok(
+  swedenEvt.rows.every(function (r) {
+    return String(r.label).indexOf("Swedish Swing Summer Camp") < 0;
+  }),
+  "Swedish Swing Summer Camp must not appear as a 2018–2026 series label"
+);
+
+var sweden2018 = EG.breakdown(
+  editions, { country: "Sweden" }, "event",
+  { from: 2018, to: 2018 }, through, 50
+);
+var swedish2018 = sweden2018.rows.find(function (r) {
+  return String(r.key) === "264";
+});
+assert.ok(swedish2018, "event 264 held in 2018");
+assert.strictEqual(
+  swedish2018.label, "Swedish Swing Summer Camp",
+  "single-year 2018 keeps the historical edition title"
+);
+
+var swedenPeriod = EG.eventsInPeriod(
+  editions, { country: "Sweden" }, { from: 2018, to: 2026 }, through
+);
+var uptownPeriod = swedenPeriod.find(function (e) {
+  return String(e.key) === "264";
+});
+assert.ok(uptownPeriod, "event 264 in Sweden events-in-period");
+assert.strictEqual(uptownPeriod.name, "UpTown Swing");
+assert.strictEqual(
+  EG.seriesDisplayName(
+    editions.filter(function (e) { return Number(e.event_id) === 264; }),
+    264
+  ),
+  "UpTown Swing"
+);
+
+// Latest-by-date must win even if the array is newest-first
+var reversed264 = editions.filter(function (e) {
+  return Number(e.event_id) === 264;
+}).slice().reverse();
+var revBd = EG.breakdown(
+  reversed264, {}, "event", { from: 2018, to: 2026 }, through, 10
+);
+assert.strictEqual(revBd.rows[0].label, "UpTown Swing");
+var revPeriod = EG.eventsInPeriod(
+  reversed264, {}, { from: 2018, to: 2026 }, through
+);
+assert.strictEqual(revPeriod[0].name, "UpTown Swing");
+
 console.log("eg_dynamics review fixes OK");

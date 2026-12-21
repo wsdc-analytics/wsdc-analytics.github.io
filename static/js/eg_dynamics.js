@@ -269,6 +269,30 @@
     return "—";
   }
 
+  /** Later calendar edition wins (year, then month). */
+  function isLaterEdition(candidate, current) {
+    if (!candidate) return false;
+    if (!current) return true;
+    var cy = Number(candidate.year);
+    var uy = Number(current.year);
+    if (cy !== uy) return cy > uy;
+    return Number(candidate.month || 0) > Number(current.month || 0);
+  }
+
+  /**
+   * Series display name for a multi-year event group: use the latest edition
+   * title in the group so rebrands (Swedish → UpTown) do not stick to the
+   * earliest year still present in the selected period.
+   */
+  function seriesDisplayName(editions, fallbackId) {
+    var latest = null;
+    (editions || []).forEach(function (e) {
+      if (isLaterEdition(e, latest)) latest = e;
+    });
+    if (latest && latest.name) return latest.name;
+    return fallbackId != null ? ("Event " + fallbackId) : "—";
+  }
+
   function naturalGrain(level, country, city) {
     if (city) return "event";
     if (level === "world") return "continent";
@@ -312,11 +336,16 @@
           sample: e,
           editions: []
         };
+      } else if (grain === "event" && isLaterEdition(e, groups[key].sample)) {
+        groups[key].sample = e;
       }
       groups[key].editions.push(e);
     });
     var rows = Object.keys(groups).map(function (k) {
       var g = groups[k];
+      if (grain === "event") {
+        g.label = seriesDisplayName(g.editions, g.key);
+      }
       var series = seriesByYear(g.editions, null, range, dataThrough);
       var sumEntries = 0;
       series.forEach(function (p) {
@@ -1141,7 +1170,10 @@
         if (y < byId[id].firstYear) byId[id].firstYear = y;
         if (y > byId[id].lastYear) byId[id].lastYear = y;
         if (e.edition === 1) byId[id].debutYear = y;
-        byId[id].name = e.name || byId[id].name;
+        if (isLaterEdition(e, byId[id].sample)) {
+          byId[id].sample = e;
+          byId[id].name = e.name || byId[id].name;
+        }
       }
     });
     var endYear = to;
@@ -1329,6 +1361,7 @@
     anchorDriversToChange: anchorDriversToChange,
     grainKey: grainKey,
     grainLabel: grainLabel,
+    seriesDisplayName: seriesDisplayName,
     naturalGrain: naturalGrain,
     allowedGrains: allowedGrains,
     breakdown: breakdown,

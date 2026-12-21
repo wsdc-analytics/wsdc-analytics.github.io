@@ -416,9 +416,7 @@
   function scopeTitle(host) {
     var s = host.state;
     if (s.dynEventId != null) {
-      var eds = host.editions().filter(function (e) {
-        return Number(e.event_id) === Number(s.dynEventId);
-      });
+      var eds = eventEditionsSorted(host);
       return (eds[0] && eds[0].name) || ("Event " + s.dynEventId);
     }
     if (s.city) return s.city;
