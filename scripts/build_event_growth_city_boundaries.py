@@ -191,6 +191,15 @@ def score_hit(hit: dict, city: dict) -> float:
 # Free-form Nominatim queries for names that don't match OSM admin labels.
 QUERY_ALIASES: dict[str, list[str]] = {
     "Gothenburg|Sweden": ["Göteborg, Sweden", "Gothenburg, Sweden"],
+    # Growth sometimes stores the Swedish spelling as its own city key.
+    "Göteborg|Sweden": ["Göteborgs Stad, Sweden", "Göteborg, Sweden"],
+    # Prefer the city municipality over the canton of the same name.
+    "Geneva|Switzerland": [
+        "Ville de Genève, Switzerland",
+        "Genève, Switzerland",
+        "Geneva, Switzerland",
+    ],
+    "Brussels|Belgium": ["City of Brussels, Belgium", "Brussels, Belgium"],
     "Glasgow|United Kingdom": [
         "Glasgow City, Scotland",
         "City of Glasgow, Scotland",
