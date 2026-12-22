@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-17",
-  "generated_at": "2026-12-17T19:05:10Z",
+  "as_of": "2026-12-22",
+  "generated_at": "2026-12-22T07:31:53Z",
   "years": [
     2024,
     2025,
@@ -26,7 +26,7 @@
     "2025": 177,
     "2026": 186,
     "2027": 196,
-    "2028": 160
+    "2028": 159
   },
   "disclaimer": {
     "en": "Expected events are projected from the latest confirmed edition (±1 week per WSDC Registry Rules) for the current year and near-future years in the selector. They stay unconfirmed until published on the WSDC calendar; hiatus stops the projection.",
@@ -2993,12 +2993,12 @@
       "weekend_key": "2024-12-05",
       "status": "confirmed",
       "kind": "registry",
-      "city": "Orange County",
+      "city": "Irvine",
       "country": "United States",
       "state": "California",
       "continent": "America",
-      "lat": 33.7174708,
-      "lon": -117.8311428,
+      "lat": 33.6845673,
+      "lon": -117.8265049,
       "url": "http://www.tapwcs.com",
       "year": 2024,
       "source": "edition_calendar_dates",
@@ -6860,12 +6860,12 @@
       "weekend_key": "2025-12-04",
       "status": "confirmed",
       "kind": "registry",
-      "city": "Orange County",
+      "city": "Irvine",
       "country": "United States",
       "state": "California",
       "continent": "America",
-      "lat": 33.7174708,
-      "lon": -117.8311428,
+      "lat": 33.6845673,
+      "lon": -117.8265049,
       "url": "http://www.tapwcs.com",
       "year": 2025,
       "source": "edition_calendar_dates",
@@ -8470,9 +8470,9 @@
       "continent": "America",
       "lat": 38.62742799999999,
       "lon": -90.1982439,
-      "url": "http://gatewayswing.com",
+      "url": null,
       "year": 2026,
-      "source": "edition_calendar_dates",
+      "source": "event_editions",
       "has_results": true
     },
     {
@@ -10265,12 +10265,12 @@
       "weekend_key": "2026-10-01",
       "status": "confirmed",
       "kind": "trial",
-      "city": "Gothenburg",
+      "city": "Göteborg",
       "country": "Sweden",
       "state": null,
       "continent": "Europe",
-      "lat": 57.70887,
-      "lon": 11.97456,
+      "lat": null,
+      "lon": null,
       "url": "http://www.westieharbor.com",
       "year": 2026,
       "source": "edition_calendar_dates",
@@ -10947,12 +10947,12 @@
       "weekend_key": "2026-12-03",
       "status": "confirmed",
       "kind": "registry",
-      "city": "Orange County",
+      "city": "Irvine",
       "country": "United States",
       "state": "California",
       "continent": "America",
-      "lat": 33.7174708,
-      "lon": -117.8311428,
+      "lat": 33.6845673,
+      "lon": -117.8265049,
       "url": "http://www.tapwcs.com",
       "year": 2026,
       "source": "edition_calendar_dates",
@@ -11046,8 +11046,8 @@
       "source": "operator_override"
     },
     {
-      "id": "confirmed:t-swiss-open-wcs-geneva-switzerland:2026-12-18",
-      "event_id": null,
+      "id": "confirmed:411:2026-12-18",
+      "event_id": 411,
       "name": "Swiss Open WCS",
       "start_date": "2026-12-18",
       "end_date": "2026-12-20",
@@ -11064,7 +11064,8 @@
       "lon": 6.1431577,
       "url": "http://www.swissopenwcs.ch/",
       "year": 2026,
-      "source": "scheduled_events"
+      "source": "scheduled_events",
+      "has_results": true
     },
     {
       "id": "confirmed:75:2026-12-28",
@@ -15261,8 +15262,8 @@
       "source": "operator_override"
     },
     {
-      "id": "expected:t-swiss-open-wcs-geneva-switzerland:2027-12-17",
-      "event_id": null,
+      "id": "expected:411:2027-12-17",
+      "event_id": 411,
       "name": "Swiss Open WCS",
       "start_date": "2027-12-17",
       "end_date": "2027-12-19",
@@ -15281,8 +15282,7 @@
       "year": 2027,
       "source": "expected_yoy",
       "projected_from_year": 2026,
-      "projected_from_start": "2026-12-18",
-      "provisional_unlinked": true
+      "projected_from_start": "2026-12-18"
     },
     {
       "id": "expected:75:2027-12-27",
@@ -18939,30 +18939,6 @@
       "source": "expected_yoy",
       "projected_from_year": 2027,
       "projected_from_start": "2027-12-09"
-    },
-    {
-      "id": "expected:t-swiss-open-wcs-geneva-switzerland:2028-12-15",
-      "event_id": null,
-      "name": "Swiss Open WCS",
-      "start_date": "2028-12-15",
-      "end_date": "2028-12-17",
-      "weekend_start": "2028-12-14",
-      "weekend_end": "2028-12-17",
-      "weekend_key": "2028-12-14",
-      "status": "expected",
-      "kind": "registry",
-      "city": "Geneva",
-      "country": "Switzerland",
-      "state": null,
-      "continent": "Europe",
-      "lat": 46.2043907,
-      "lon": 6.1431577,
-      "url": "http://www.swissopenwcs.ch/",
-      "year": 2028,
-      "source": "expected_yoy",
-      "projected_from_year": 2026,
-      "projected_from_start": "2026-12-18",
-      "provisional_unlinked": true
     }
   ]
 }
