@@ -4,7 +4,8 @@
 Growth JSON is truncated at year_floor (2018), but WSDC history in
 event_editions.csv starts in 1991. Each retained edition gets an `edition`
 field = 1-based ordinal among scored editions of that series up to
-(and including) that edition's start date.
+(and including) that edition's start date, plus `series_first_year` =
+the first year of that same series in the full history.
 
 By default the series key is event_id. Year-split rebrands with
 `reset_edition_ordinal: True` in pipeline EVENT_NAME_YEAR_SPLITS split one
@@ -387,6 +388,47 @@ def edition_ordinal(history_keys: List[int], self_key: int) -> int:
     return sum(1 for k in history_keys if k <= self_key)
 
 
+def series_first_year(history_keys: List[int]) -> Optional[int]:
+    """Fallback first year from chrono keys when event_year is unavailable."""
+    if not history_keys:
+        return None
+    return year_from_chrono(min(history_keys))
+
+
+def load_series_first_years(
+    path: Path,
+    splits: Optional[List[Dict[str, int]]] = None,
+) -> Dict[str, int]:
+    """series_bucket → first WSDC event_year in full history.
+
+    Dashboard years follow event_year. New Year's editions often start in
+    late December of the previous calendar year, so start_date year is not
+    the series first year shown in Event Trends.
+    """
+    first: Dict[str, int] = {}
+    with path.open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            try:
+                eid = int(row["event_id"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            key = chrono_from_row(row)
+            try:
+                year = int(row.get("event_year") or "")
+            except (TypeError, ValueError):
+                year = year_from_chrono(key) if key is not None else 0
+            if year < 1991:
+                continue
+            bucket_year = year
+            if key is not None and not row.get("event_year"):
+                bucket_year = year_from_chrono(key)
+            bucket = series_bucket(eid, bucket_year, splits)
+            prev = first.get(bucket)
+            if prev is None or year < prev:
+                first[bucket] = year
+    return first
+
+
 def annotate_status_stories(
     editions: List[Dict[str, Any]],
     splits: Optional[List[Dict[str, int]]] = None,
@@ -504,6 +546,7 @@ def enrich(
     history: DefaultDict[str, List[int]],
     splits: Optional[List[Dict[str, int]]] = None,
     rename_labels: Optional[Dict[int, Dict[str, Any]]] = None,
+    first_years: Optional[Dict[str, int]] = None,
 ) -> Dict[str, int]:
     stats = {
         "editions": 0,
@@ -551,6 +594,15 @@ def enrich(
             stats["missing_history"] += 1
             continue
         ed["edition"] = n
+        first_year = None
+        if first_years is not None:
+            first_year = first_years.get(bucket)
+        if first_year is None:
+            first_year = series_first_year(keys)
+        if first_year is not None:
+            ed["series_first_year"] = int(first_year)
+        else:
+            ed.pop("series_first_year", None)
         stats["with_history"] += 1
         if floor is not None and ed.get("year") == floor and n > 1:
             stats["edition_gt_1_at_floor"] += 1
@@ -618,7 +670,14 @@ def main() -> int:
 
     growth = json.loads(args.growth.read_text(encoding="utf-8"))
     history = load_history(args.editions, splits)
-    stats = enrich(growth, history, splits, rename_labels=rename_labels)
+    first_years = load_series_first_years(args.editions, splits)
+    stats = enrich(
+        growth,
+        history,
+        splits,
+        rename_labels=rename_labels,
+        first_years=first_years,
+    )
     print(
         f"editions={stats['editions']} with_history={stats['with_history']} "
         f"missing={stats['missing_history']} "

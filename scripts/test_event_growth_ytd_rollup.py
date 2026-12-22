@@ -763,6 +763,22 @@ def test_edition_field_asia_open_full_history() -> None:
     )
     assert asia_2018.get("edition") == 6
     assert asia_2018.get("status") != "new"
+    assert asia_2018.get("series_first_year") == 2013
+    madjam_2026 = next(
+        e
+        for e in editions
+        if e.get("event_id") == 92 and e.get("year") == 2026
+    )
+    assert madjam_2026.get("edition") == 21
+    assert madjam_2026.get("series_first_year") == 2004
+    swingvester_2018 = next(
+        e
+        for e in editions
+        if e.get("event_id") == 289 and e.get("year") == 2018
+    )
+    assert swingvester_2018.get("edition") == 1
+    # Start date is 2017-12-30; dashboard year and series start stay 2018.
+    assert swingvester_2018.get("series_first_year") == 2018
 
 
 def test_edition_field_paris_resets_on_swing_classic_era() -> None:
@@ -783,6 +799,8 @@ def test_edition_field_paris_resets_on_swing_classic_era() -> None:
     assert pwf_2020.get("edition") == 4  # 2017–2020
     assert psc_2023.get("edition") == 1
     assert psc_2026.get("edition") == 4  # 2023–2026
+    assert pwf_2020.get("series_first_year") == 2017
+    assert psc_2023.get("series_first_year") == 2023
     # First PSC edition is a debut — not a restart vs Westie Fest 2020.
     assert psc_2023.get("status") == "new"
     assert psc_2023.get("prev") is None
@@ -795,6 +813,11 @@ def test_edition_field_present_and_positive() -> None:
     missing = [e for e in editions if not e.get("edition")]
     assert not missing, f"{len(missing)} editions missing edition ordinal"
     assert all(int(e["edition"]) >= 1 for e in editions)
+    missing_first = [
+        e for e in editions
+        if not e.get("series_first_year") or int(e["series_first_year"]) > int(e["year"])
+    ]
+    assert not missing_first, f"{len(missing_first)} editions missing series_first_year"
     # year_floor rows are not all debuts once full history is applied
     floor = payload.get("year_floor", 2018)
     at_floor = [e for e in editions if e.get("year") == floor]
