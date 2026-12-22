@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from enrich_event_growth_edition_numbers import (  # noqa: E402
     DEFAULT_ALIASES,
+    DEFAULT_EDITIONS,
     annotate_status_stories,
     classify_growth,
     clear_cross_brand_prev,
@@ -17,8 +18,11 @@ from enrich_event_growth_edition_numbers import (  # noqa: E402
     is_late_era_bucket,
     load_edition_series_splits_from_aliases,
     load_rename_labels_from_aliases,
+    enrich,
+    load_series_first_years,
     restore_missing_prev_within_buckets,
     series_bucket,
+    series_first_year,
 )
 
 
@@ -245,6 +249,33 @@ def test_annotate_status_stories_kinds_and_moves() -> None:
     assert stats["notes_gap1"] == 1
 
 
+def test_series_first_year_uses_full_history() -> None:
+    assert series_first_year([20040301, 20180301, 20260305]) == 2004
+    growth = {
+        "year_floor": 2018,
+        "editions": [
+            {
+                "event_id": 92,
+                "year": 2018,
+                "month": 3,
+                "start": "2018-03-01",
+                "competitors": 800,
+                "status": "stable",
+            }
+        ],
+    }
+    history = {"92": [20040301, 20050301, 20180301]}
+    enrich(growth, history, splits=[], rename_labels={})
+    ed = growth["editions"][0]
+    assert ed["edition"] == 3
+    assert ed["series_first_year"] == 2004
+    # New Year's editions start in December; first year follows event_year.
+    assert DEFAULT_EDITIONS.is_file(), f"missing {DEFAULT_EDITIONS}"
+    first_years = load_series_first_years(DEFAULT_EDITIONS, splits=[])
+    assert first_years.get("289") == 2018
+    assert first_years.get("214") == 2014
+
+
 def test_load_rename_labels_from_pipeline_aliases() -> None:
     assert DEFAULT_ALIASES.is_file()
     labels = load_rename_labels_from_aliases(DEFAULT_ALIASES)
@@ -262,5 +293,6 @@ if __name__ == "__main__":
     test_restore_missing_prev_bto_to_calgary()
     test_classify_growth_basic()
     test_annotate_status_stories_kinds_and_moves()
+    test_series_first_year_uses_full_history()
     test_load_rename_labels_from_pipeline_aliases()
     print("OK")

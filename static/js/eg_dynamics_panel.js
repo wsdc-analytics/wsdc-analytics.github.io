@@ -444,13 +444,26 @@
     });
   }
 
-  function editionLabelForSelect(EG, edition, allOfEvent) {
+  function editionYearLabel(EG, edition, allOfEvent) {
     var y = Number(edition.year);
     var sameYear = (allOfEvent || []).filter(function (e) {
       return Number(e.year) === y;
     }).length;
     if (sameYear > 1) return EG.editionMonthLabel(edition.year, edition.month);
     return String(y);
+  }
+
+  /** Full-history ordinal baked from event_editions.csv (1991+). */
+  function editionOrdinalText(edition) {
+    var n = Number(edition && edition.edition);
+    if (!isFinite(n) || n < 1) return "";
+    return "#" + String(Math.round(n));
+  }
+
+  function editionLabelForSelect(EG, edition, allOfEvent) {
+    var year = editionYearLabel(EG, edition, allOfEvent);
+    var ord = editionOrdinalText(edition);
+    return ord ? (ord + " · " + year) : year;
   }
 
   /**
@@ -460,7 +473,7 @@
    */
   function editionChartAxisKeys(EG, eds) {
     return (eds || []).map(function (e) {
-      return editionLabelForSelect(EG, e, eds);
+      return editionYearLabel(EG, e, eds);
     });
   }
 
@@ -1125,7 +1138,7 @@
       '<p class="dyn-drivers__tip-lead">Did entries grow because events got bigger, or because events appeared and disappeared? This chart splits the change into four parts. Pick a row in the table to see it for one place.</p>' +
       "<ul>" +
       "<li><strong>Existing</strong> — events held in both years. Shows whether they gained or lost dancers.</li>" +
-      "<li><strong>New</strong> — events held for the first time.</li>" +
+      "<li><strong>New</strong> — first edition of the series in full WSDC history (from 1991), not the first year loaded in this dashboard.</li>" +
       "<li><strong>Returning</strong> — events that skipped a year and came back.</li>" +
       "<li><strong>Absent</strong> — events that were held before but not this time. Always negative.</li>" +
       "<li><strong>Year by year</strong> — one column per year compared with the year before. The number on each column is the net change.</li>" +
@@ -1813,6 +1826,7 @@
       "<ul>" +
       "<li><strong>Δ / What drove it</strong> — change from the first to the last year in From → To. If To is still open, that end year is year-to-date (incomplete). Period compare for an open To unlocks from September; before that use KPI charts and event / edition drill-downs.</li>" +
       "<li><strong>Click a name</strong> to show it in the charts. <strong>+</strong> compares, <strong>✓</strong> clears.</li>" +
+      "<li><strong>First year</strong> — first edition year of this series in full WSDC history, including years before the dashboard window. <strong>Editions</strong> counts editions with results in From → To.</li>" +
       "<li><strong>→</strong> goes one level down: country → city → event. Event and edition pages include the open year as soon as editions are published.</li>" +
       "</ul></div>";
   }
@@ -2533,7 +2547,7 @@
       ' aria-controls="dynEditionsTip">i</button>' +
       '<div class="dyn-editions__tip" id="dynEditionsTip" role="tooltip" hidden>' +
       "<ul>" +
-      "<li><strong>Edition</strong> — year; month + year when the event ran twice that year. Click a row for the full edition card.</li>" +
+      "<li><strong>Edition</strong> — #N across full WSDC history from 1991, then the year (month + year when the event ran twice that year). Click a row for the full edition card.</li>" +
       "<li><strong>Entries</strong> — competitors that weekend.</li>" +
       "<li><strong>Δ vs prior</strong> — change in entries vs the previous edition.</li>" +
       "<li><strong>Notes</strong> — colored dots for what stood out. Hover a dot for the detail:</li>" +
@@ -2720,7 +2734,9 @@
       roleTierCard(host, periodEds, "Follower", sharedYMax) +
       "</div>";
 
-    var editionsCountLbl = nEditions === 1 ? "1 Edition" : (fmtN(nEditions) + " Editions");
+    var editionsCountLbl = nEditions === 1
+      ? "1 edition with results"
+      : (fmtN(nEditions) + " editions with results");
     var editionsPane =
       '<div class="dyn-event-split__pane dyn-event-editions">' +
       '<div class="dyn-table-head dyn-event-editions__head">' +
@@ -3411,8 +3427,13 @@
     var place = [edition.city, edition.country].filter(Boolean).join(", ");
     var dates = esc(String(edition.start || "")) +
       (edition.end ? " – " + esc(String(edition.end)) : "");
+    var editionNo = editionOrdinalText(edition);
     var venueHtml =
       '<dl class="dyn-edition__facts">' +
+      (editionNo
+        ? "<div><dt>Edition</dt><dd title=\"Edition number across full WSDC history (from 1991)\">" +
+          esc(editionNo) + "</dd></div>"
+        : "") +
       "<div><dt>Entries</dt><dd>" + esc(fmtN(edition.competitors)) + "</dd></div>" +
       "<div><dt>Dates</dt><dd>" + dates + "</dd></div>" +
       "<div><dt>Venue</dt><dd>" +

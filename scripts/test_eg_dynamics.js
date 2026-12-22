@@ -72,6 +72,10 @@ assert.ok(Array.isArray(conc), "concurrent returns array");
 
 var seriesEvt = EG.eventEditionSeries(editions, sample.event_id, range, through);
 assert.ok(seriesEvt.editions.length >= 1);
+assert.ok(
+  seriesEvt.editions.every(function (e) { return e.edition != null && e.edition >= 1; }),
+  "event edition series keeps full-history ordinals"
+);
 
 var prev = seriesEvt.editions.length > 1
   ? editions.find(function (e) {
@@ -418,6 +422,35 @@ var uptown = swedenEvt.rows.find(function (r) {
 });
 assert.ok(uptown, "event 264 in Sweden event breakdown");
 assert.strictEqual(uptown.label, "UpTown Swing", "series label is latest name");
+assert.strictEqual(uptown.firstYear, 2019, "UpTown first year is the reset series start");
+
+var madjam = EG.breakdown(
+  editions, {}, "event", { from: 2018, to: 2026 }, through, 500
+).rows.find(function (r) { return String(r.key) === "92"; });
+assert.ok(madjam, "MADjam in world event breakdown");
+assert.strictEqual(madjam.firstYear, 2004, "MADjam first year uses full history, not 2018");
+assert.strictEqual(madjam.nEditions, 7, "MADjam editions column counts results in the window");
+var madjamSeries = EG.eventEditionSeries(editions, 92, { from: 2018, to: 2026 }, through);
+var madjam2026 = madjamSeries.editions.find(function (e) { return Number(e.year) === 2026; });
+assert.ok(madjam2026 && madjam2026.edition === 21, "MADjam 2026 keeps edition #21");
+assert.strictEqual(madjam2026.series_first_year, 2004);
+
+var worldHist = EG.driverBreakdown(editions, {}, { from: 2018, to: 2026 }, through);
+assert.ok(
+  worldHist.period.nReturning > 0,
+  "2018–2026 returning events exist once pre-2018 history is counted"
+);
+var tulsa2019 = worldHist.yearly.find(function (y) { return y.year === 2019; });
+assert.ok(tulsa2019, "world yearly drivers include 2019");
+assert.ok(tulsa2019.parts.rt > 0, "2019 returning includes series that began before 2018");
+var swingvester = EG.breakdown(
+  editions, {}, "event", { from: 2018, to: 2026 }, through, 500
+).rows.find(function (r) { return String(r.key) === "289"; });
+assert.ok(swingvester, "SwingVester in world event breakdown");
+assert.strictEqual(
+  swingvester.firstYear, 2018,
+  "New Year event first year follows event_year, not December start_date"
+);
 assert.ok(
   swedenEvt.rows.every(function (r) {
     return String(r.label).indexOf("Swedish Swing Summer Camp") < 0;

@@ -380,7 +380,15 @@
       var yearsPresent = series.filter(function (p) {
         return p && !p.missing && p.events;
       }).map(function (p) { return p.year; });
-      var firstYear = yearsPresent.length ? yearsPresent[0] : null;
+      // First year of the displayed series (latest name), from full WSDC history.
+      // Fall back to the first year inside the loaded window only if the
+      // enrichment field is absent.
+      var histFirst = g.sample && g.sample.series_first_year != null
+        ? Number(g.sample.series_first_year)
+        : null;
+      var firstYear = (histFirst != null && isFinite(histFirst))
+        ? histFirst
+        : (yearsPresent.length ? yearsPresent[0] : null);
       var nEditions = g.editions.length;
       return {
         key: g.key,
@@ -723,7 +731,9 @@
         country: e.country,
         continent: e.continent,
         gap_flag: e.gap_flag || null,
-        prev: e.prev || null
+        prev: e.prev || null,
+        edition: e.edition != null ? Number(e.edition) : null,
+        series_first_year: e.series_first_year != null ? Number(e.series_first_year) : null
       };
     });
     return { editions: mapped, average: avg };
@@ -1021,10 +1031,13 @@
       if (!byYear[y]) byYear[y] = {};
       var n = Number(e.competitors);
       if (!isFinite(n)) n = 0;
+      var seriesStart = e.series_first_year != null ? Number(e.series_first_year) : y;
+      if (!isFinite(seriesStart)) seriesStart = y;
       if (!byYear[y][id]) {
         byYear[y][id] = {
           entries: 0,
           edition: e.edition != null ? Number(e.edition) : null,
+          seriesFirstYear: seriesStart,
           name: e.name || ("Event " + id),
           sample: e
         };
@@ -1036,7 +1049,17 @@
           byYear[y][id].edition = ed;
         }
       }
-      if (firstYear[id] == null || y < firstYear[id]) firstYear[id] = y;
+      if (
+        byYear[y][id].seriesFirstYear == null ||
+        seriesStart < byYear[y][id].seriesFirstYear
+      ) {
+        byYear[y][id].seriesFirstYear = seriesStart;
+      }
+      // Historical series start when enrichment is present; otherwise the
+      // first year that appears in the loaded window.
+      if (firstYear[id] == null || seriesStart < firstYear[id]) {
+        firstYear[id] = seriesStart;
+      }
     });
     return { byYear: byYear, firstYear: firstYear };
   }
@@ -1060,10 +1083,12 @@
         addParts(parts, "ex", c.entries - prev[id].entries);
         return;
       }
-      var first = firstYear[id];
+      var first = c.seriesFirstYear != null ? c.seriesFirstYear : firstYear[id];
       var isNew;
       if (periodMode) {
-        isNew = first == null || first > priorYear;
+        // Edition 1 is a debut of this series even when the same event_id
+        // ran earlier under a reset rebrand.
+        isNew = c.edition === 1 || first == null || first > priorYear;
       } else {
         isNew = c.edition === 1 || first === year;
       }
@@ -1268,8 +1293,19 @@
         existingEnd += Number(endMap[id].entries) || 0;
         return;
       }
-      if (idx.firstYear[id] == null || idx.firstYear[id] > startYear) nNew += 1;
-      else nReturning += 1;
+      var endRow = endMap[id];
+      var seriesStart = endRow && endRow.seriesFirstYear != null
+        ? endRow.seriesFirstYear
+        : idx.firstYear[id];
+      if (
+        (endRow && endRow.edition === 1) ||
+        seriesStart == null ||
+        seriesStart > startYear
+      ) {
+        nNew += 1;
+      } else {
+        nReturning += 1;
+      }
     });
     return {
       startYear: startYear,

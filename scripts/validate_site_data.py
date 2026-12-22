@@ -332,6 +332,16 @@ def validate_event_growth() -> None:
             edn = 0
         if edn < 1:
             missing_edition += 1
+        try:
+            first_year = int(ed.get("series_first_year"))
+        except (TypeError, ValueError):
+            first_year = 0
+        try:
+            ed_year = int(ed.get("year"))
+        except (TypeError, ValueError):
+            ed_year = 0
+        if first_year < 1991 or (ed_year and first_year > ed_year):
+            missing_edition += 1
     if hotel_without_venue:
         fail(
             f"event_growth.json: {hotel_without_venue} editions have hotel "
@@ -340,7 +350,8 @@ def validate_event_growth() -> None:
     if missing_edition:
         fail(
             f"event_growth.json: {missing_edition} editions missing positive "
-            "`edition` (run scripts/enrich_event_growth_edition_numbers.py)"
+            "`edition` or `series_first_year` "
+            "(run scripts/enrich_event_growth_edition_numbers.py)"
         )
     edition_meta = data.get("edition_enrichment")
     if not isinstance(edition_meta, dict) or edition_meta.get("source") != "event_editions.csv":
