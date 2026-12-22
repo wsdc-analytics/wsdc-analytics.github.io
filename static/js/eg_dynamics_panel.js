@@ -2473,6 +2473,12 @@
         '<div class="dyn-table-head__title">Highlights</div></div>' +
         '<p class="dyn-muted">Loading…</p></div>';
     }
+    if (editionPointsCache._loadError) {
+      return '<div class="dyn-event-facts" id="dynEventFacts" data-status="error">' +
+        '<div class="dyn-event-facts__head">' +
+        '<div class="dyn-table-head__title">Highlights</div></div>' +
+        '<p class="dyn-muted">Could not load awarded points.</p></div>';
+    }
     var agg = aggregateEventHighlights(eventEditions, editionPointsCache);
     var period = String(host.state.dynFrom) + "–" + String(host.state.dynTo);
     if (!agg.covered) {
@@ -2962,6 +2968,10 @@
   var editionPointsCache = null;
   var editionPointsLoading = null;
 
+  function editionPointsLoadFailed(data) {
+    return !!(data && data._loadError);
+  }
+
   function ensureEditionPoints() {
     if (editionPointsCache) return Promise.resolve(editionPointsCache);
     if (editionPointsLoading) return editionPointsLoading;
@@ -2971,14 +2981,19 @@
         return r.json();
       })
       .then(function (data) {
-        editionPointsCache = data && typeof data === "object"
-          ? data
-          : { editions: {} };
+        if (!data || typeof data !== "object" || !data.editions ||
+            typeof data.editions !== "object") {
+          editionPointsCache = { editions: {}, _loadError: true };
+        } else {
+          editionPointsCache = data;
+        }
         editionPointsLoading = null;
         return editionPointsCache;
       })
       .catch(function () {
-        editionPointsCache = { editions: {} };
+        // Settle the cache so a failed fetch is not retried as a loading loop,
+        // and do not treat the failure as an empty registry.
+        editionPointsCache = { editions: {}, _loadError: true };
         editionPointsLoading = null;
         return editionPointsCache;
       });
@@ -3019,7 +3034,28 @@
     for (var i = 0; i < divs.length; i++) {
       if (normDivisionKey(divs[i].division) === key) return divs[i];
     }
-    return divs[0];
+    // A requested division with no points must stay selected. Falling back
+    // would show another division's recipients under the clicked row.
+    return null;
+  }
+
+  /** Default or canonicalize the edition division before role tables paint. */
+  function syncEditionPointsDivision(host, edition) {
+    if (!editionPointsCache || editionPointsLoadFailed(editionPointsCache)) return;
+    var pointsEvent = findEditionPoints(edition, editionPointsCache);
+    var divs = skillLevelDivisions(pointsEvent);
+    if (!divs.length) return;
+    var selected = host.state.dynEditionDivision || null;
+    if (!selected) {
+      host.state.dynEditionDivision = divs[0].division;
+      host._edDivUrlSync = true;
+      return;
+    }
+    var matched = resolvePointsDivision(pointsEvent, selected);
+    if (matched && matched.division && host.state.dynEditionDivision !== matched.division) {
+      host.state.dynEditionDivision = matched.division;
+      host._edDivUrlSync = true;
+    }
   }
 
   /** Hide #dancer_id in the compact awarded-points UI (tip still has it). */
@@ -3043,10 +3079,25 @@
     return html;
   }
 
-  function pointsPersonCell(text) {
+  function awardFromLabel(raw) {
+    var m = String(raw || "").match(/\(\+(\d+(?:\.\d+)?)\)/);
+    return m ? m[1] : null;
+  }
+
+  /** Finalist column header already shows (+N); keep name + [total] in the list. */
+  function stripAwardFromLabel(raw) {
+    return String(raw || "")
+      .replace(/\s*\(\+\d+(?:\.\d+)?\)/, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  function pointsPersonCell(text, opts) {
     if (text == null || text === "") return '<span class="dyn-muted">—</span>';
     var raw = String(text);
     var display = stripDancerIdFromLabel(raw);
+    // Tooltip keeps the raw "(+N)" from `raw`.
+    if (opts && opts.hideAward) display = stripAwardFromLabel(display);
     var tip = awardedPersonTipHtml(raw);
     if (!display) return '<span class="dyn-muted">—</span>';
     if (!tip) return esc(display);
@@ -3091,8 +3142,13 @@
         '<span class="dyn-muted">—</span></div>';
     }
     var names = list.map(function (n) {
+      var labeled = withAwardPoints(n, pts);
+      var award = awardFromLabel(labeled);
+      // Hide the repeated header award. Keep "(+N)" when this name differs.
+      var hideAward = pts != null && pts !== "" && award != null &&
+        String(award) === String(pts);
       return '<div class="dyn-ed-points__name">' +
-        pointsPersonCell(withAwardPoints(n, pts)) + "</div>";
+        pointsPersonCell(labeled, { hideAward: hideAward }) + "</div>";
     }).join("");
     return '<div class="dyn-ed-points__pool-list" data-count="' +
       list.length + '">' + names + "</div>";
@@ -3185,10 +3241,21 @@
       if (ra !== rb) return ra - rb;
       return String(a.division || "").localeCompare(String(b.division || ""));
     });
-    var opts = divs.map(function (d) {
+    var selectedKey = normDivisionKey(selected);
+    var hasSelected = divs.some(function (d) {
+      return normDivisionKey(d.division) === selectedKey;
+    });
+    var opts = "";
+    // Keep a missing requested division visible. Otherwise the native select
+    // falls back to the first points division and disagrees with the empty state.
+    if (selected && !hasSelected) {
+      opts += '<option value="' + esc(selected) + '" selected>' +
+        esc(selected) + "</option>";
+    }
+    opts += divs.map(function (d) {
       var name = d.division || "";
       return '<option value="' + esc(name) + '"' +
-        (normDivisionKey(name) === normDivisionKey(selected) ? " selected" : "") +
+        (normDivisionKey(name) === selectedKey ? " selected" : "") +
         ">" + esc(name) + "</option>";
     }).join("");
     // Section label + division select + info (Point Summary–style legend).
@@ -3224,6 +3291,12 @@
         '<div class="dyn-edition__role-title">Awarded points</div></div>' +
         '<p class="dyn-muted">Loading points…</p></div>';
     }
+    if (editionPointsLoadFailed(editionPointsCache)) {
+      return '<div class="dyn-edition__results" id="dynEditionResults" data-status="error">' +
+        '<div class="dyn-edition__results-head">' +
+        '<div class="dyn-edition__role-title">Awarded points</div></div>' +
+        '<p class="dyn-muted">Could not load awarded points.</p></div>';
+    }
     var pointsEvent = findEditionPoints(edition, editionPointsCache);
     if (!pointsEvent || !skillLevelDivisions(pointsEvent).length) {
       return '<div class="dyn-edition__results" id="dynEditionResults" data-status="empty">' +
@@ -3232,12 +3305,13 @@
         '<p class="dyn-muted">No registry points for this edition.</p></div>';
     }
     var divBlock = resolvePointsDivision(pointsEvent, selected);
-    if (divBlock && divBlock.division) {
-      if (host.state.dynEditionDivision !== divBlock.division) {
-        host.state.dynEditionDivision = divBlock.division;
-        host._edDivUrlSync = true;
-      }
-      selected = divBlock.division;
+    if (divBlock && divBlock.division) selected = divBlock.division;
+    if (!divBlock) {
+      return '<div class="dyn-edition__results" id="dynEditionResults" data-status="empty">' +
+        '<div class="dyn-edition__results-head">' +
+        editionDivisionSwitchHtml(pointsEvent, selected) +
+        "</div>" +
+        '<p class="dyn-muted">No registry points for this division.</p></div>';
     }
     return '<div class="dyn-edition__results" id="dynEditionResults" data-status="ready">' +
       '<div class="dyn-edition__results-head">' +
@@ -3318,6 +3392,7 @@
     if (dropL) leaderFlags.push(dropL);
     if (dropF) followerFlags.push(dropF);
 
+    syncEditionPointsDivision(host, edition);
     var selectedDiv = host.state.dynEditionDivision || null;
     var rolesHtml =
       '<div class="dyn-edition__roles">' +
