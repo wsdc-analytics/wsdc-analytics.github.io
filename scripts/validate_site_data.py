@@ -361,6 +361,93 @@ def validate_event_growth() -> None:
     )
 
 
+def _city_key(city: str, country: str, state: str | None) -> str:
+    if country == "United States" and state:
+        return f"{city}|{country}|{state}"
+    return f"{city}|{country}"
+
+
+def validate_edition_points() -> None:
+    growth_path = DATA_DIR / "event_growth.json"
+    path = DATA_DIR / "edition_points.json"
+    if not growth_path.exists():
+        print("[SKIP] edition_points.json (event_growth.json not published yet)")
+        return
+    if not path.exists():
+        fail("Missing file: edition_points.json")
+    growth = load_json(growth_path)
+    data = load_json(path)
+    if not isinstance(data, dict):
+        fail("edition_points.json must be an object")
+    editions = data.get("editions")
+    if not isinstance(editions, dict) or not editions:
+        fail("edition_points.json.editions must be a non-empty object")
+    growth_keys: set[str] = set()
+    for idx, edition in enumerate(growth.get("editions") or []):
+        if not isinstance(edition, dict):
+            fail(f"event_growth.json.editions[{idx}] must be an object")
+        try:
+            growth_keys.add(
+                f"{int(edition['event_id'])}|{int(edition['year'])}|{int(edition['month'])}"
+            )
+        except (KeyError, TypeError, ValueError):
+            fail(
+                "event_growth.json edition missing event_id|year|month "
+                f"at editions[{idx}]"
+            )
+    missing = sorted(growth_keys - set(editions))
+    if missing:
+        fail(
+            "edition_points.json missing growth editions: "
+            + ", ".join(missing[:20])
+        )
+    n_editions = data.get("n_editions")
+    if n_editions is not None and n_editions != len(editions):
+        fail("edition_points.json.n_editions must equal len(editions)")
+    print(
+        f"[OK] edition_points.json ({len(editions)} editions, "
+        f"growth={len(growth_keys)}, generated_at={data.get('generated_at')})"
+    )
+
+
+def validate_city_boundaries() -> None:
+    growth_path = DATA_DIR / "event_growth.json"
+    path = DATA_DIR / "geo" / "cities.geojson"
+    if not growth_path.exists():
+        print("[SKIP] cities.geojson coverage (event_growth.json not published yet)")
+        return
+    if not path.exists():
+        fail("Missing file: static/data/geo/cities.geojson")
+    growth = load_json(growth_path)
+    fc = load_json(path)
+    features = fc.get("features") if isinstance(fc, dict) else None
+    if not isinstance(features, list) or not features:
+        fail("cities.geojson.features must be a non-empty list")
+    city_ids = {
+        (feat.get("properties") or {}).get("id")
+        for feat in features
+        if isinstance(feat, dict)
+    }
+    growth_cities: set[str] = set()
+    for edition in growth.get("editions") or []:
+        if not isinstance(edition, dict):
+            continue
+        city = (edition.get("city") or "").strip()
+        country = (edition.get("country") or "").strip()
+        if not city or not country:
+            continue
+        state = (edition.get("state") or "").strip() or None
+        if country != "United States":
+            state = None
+        growth_cities.add(_city_key(city, country, state))
+    missing = sorted(growth_cities - city_ids)
+    if missing:
+        fail("cities.geojson missing growth cities: " + ", ".join(missing[:20]))
+    print(
+        f"[OK] cities.geojson ({len(city_ids)} polygons, growth_cities={len(growth_cities)})"
+    )
+
+
 def validate_event_tiers_by_year() -> None:
     path = DATA_DIR / "event_tiers_by_year.json"
     if not path.exists():
@@ -471,6 +558,8 @@ def main() -> None:
     validate_event_l2_cards()
     validate_event_tiers_by_year()
     validate_event_growth()
+    validate_edition_points()
+    validate_city_boundaries()
     validate_time_in_division_spells()
     print("[OK] Data validation passed.")
 

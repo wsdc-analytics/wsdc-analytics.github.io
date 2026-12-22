@@ -73,6 +73,10 @@ def _intish(val) -> int | None:
         return None
 
 
+def _norm_event_name(name: str) -> str:
+    return " ".join(str(name or "").split())
+
+
 def _norm_div(name: str) -> str:
     return (
         str(name or "")
@@ -107,11 +111,32 @@ def load_names(path: Path) -> dict[str, str]:
     return names
 
 
+def load_alias_map(source_dir: Path) -> dict[str, str]:
+    """Load alias → catalog name mappings exported by the pipeline."""
+    path = source_dir / "event_aliases.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    mappings = data.get("mappings") if isinstance(data, dict) else None
+    if not isinstance(mappings, dict):
+        return {}
+    out: dict[str, str] = {}
+    for raw_src, raw_dst in mappings.items():
+        src = _norm_event_name(str(raw_src or ""))
+        dst = _norm_event_name(str(raw_dst or ""))
+        if src and dst:
+            out[src] = dst
+    return out
+
+
 def growth_index(growth_path: Path) -> dict[str, int]:
     data = json.loads(growth_path.read_text(encoding="utf-8"))
     out: dict[str, int] = {}
     for e in data.get("editions") or []:
-        name = (e.get("name") or "").strip()
+        name = _norm_event_name(e.get("name") or "")
         y = _intish(e.get("year"))
         m = _intish(e.get("month"))
         eid = _intish(e.get("event_id"))
@@ -119,6 +144,88 @@ def growth_index(growth_path: Path) -> dict[str, int]:
             continue
         out[f"{name}|{y}|{m}"] = eid
     return out
+
+
+def growth_name_lookup(allowed: dict[str, int]) -> dict[str, str]:
+    """Map casefolded `name|year|month` to the exact growth name_key."""
+    lookup: dict[str, str] = {}
+    ambiguous: set[str] = set()
+    for name_key in allowed:
+        name, year, month = name_key.rsplit("|", 2)
+        folded = f"{name.casefold()}|{year}|{month}"
+        existing = lookup.get(folded)
+        if existing and existing != name_key:
+            ambiguous.add(folded)
+            continue
+        lookup[folded] = name_key
+    for folded in ambiguous:
+        lookup.pop(folded, None)
+    return lookup
+
+
+def reverse_alias_map(aliases: dict[str, str]) -> dict[str, list[str]]:
+    reverse: dict[str, list[str]] = {}
+    for src, dst in aliases.items():
+        reverse.setdefault(dst, []).append(src)
+    return reverse
+
+
+def resolve_growth_name_key(
+    event_name: str,
+    year: int,
+    month: int,
+    allowed: dict[str, int],
+    aliases: dict[str, str],
+    reverse_aliases: dict[str, list[str]],
+    folded_lookup: dict[str, str],
+) -> str | None:
+    """Match a results/editions name to a growth `name|year|month` key."""
+    name = _norm_event_name(event_name)
+    if not name:
+        return None
+    candidates = [name]
+    canon = aliases.get(name)
+    if canon and canon not in candidates:
+        candidates.append(canon)
+    for src in reverse_aliases.get(name, []):
+        if src not in candidates:
+            candidates.append(src)
+    matches: list[str] = []
+    for candidate in candidates:
+        key = f"{candidate}|{year}|{month}"
+        hit = key if key in allowed else folded_lookup.get(
+            f"{candidate.casefold()}|{year}|{month}"
+        )
+        if hit and hit not in matches:
+            matches.append(hit)
+    exact = f"{name}|{year}|{month}"
+    if exact in matches:
+        return exact
+    if len(matches) == 1:
+        return matches[0]
+    return None
+
+
+def expand_start_aliases(starts: dict[str, str], aliases: dict[str, str]) -> dict[str, str]:
+    """Copy start dates across alias ↔ catalog names for the same edition."""
+    if not aliases:
+        return starts
+    extra: dict[str, str] = {}
+    reverse: dict[str, list[str]] = {}
+    for src, dst in aliases.items():
+        reverse.setdefault(dst, []).append(src)
+    for key, start in starts.items():
+        name, year, month = key.rsplit("|", 2)
+        names = [name]
+        if name in aliases:
+            names.append(aliases[name])
+        names.extend(reverse.get(name, []))
+        for alias_name in names:
+            alias_key = f"{alias_name}|{year}|{month}"
+            if alias_key not in starts and alias_key not in extra:
+                extra[alias_key] = start
+    starts.update(extra)
+    return starts
 
 
 def load_edition_starts(source_dir: Path, growth_path: Path) -> dict[str, str]:
@@ -141,10 +248,10 @@ def load_edition_starts(source_dir: Path, growth_path: Path) -> dict[str, str]:
                 ).strip()
                 if not name or y is None or m is None or not start:
                     continue
-                out[f"{name}|{y}|{m}"] = start[:10]
+                out[f"{_norm_event_name(name)}|{y}|{m}"] = start[:10]
     growth = json.loads(growth_path.read_text(encoding="utf-8"))
     for e in growth.get("editions") or []:
-        name = (e.get("name") or "").strip()
+        name = _norm_event_name(e.get("name") or "")
         y = _intish(e.get("year"))
         m = _intish(e.get("month"))
         start = (e.get("start") or "").strip()
@@ -153,7 +260,7 @@ def load_edition_starts(source_dir: Path, growth_path: Path) -> dict[str, str]:
         key = f"{name}|{y}|{m}"
         if key not in out:
             out[key] = start[:10]
-    return out
+    return expand_start_aliases(out, load_alias_map(source_dir))
 
 
 def load_threshold_epochs(rules_path: Path) -> list[dict]:
@@ -287,7 +394,7 @@ def make_sort_key(starts: dict[str, str]):
     def _key(row: dict) -> tuple:
         y, m = _row_year_month(row)
         ename = (row.get("event_name") or "").strip()
-        name_key = f"{ename}|{y}|{m}"
+        name_key = f"{_norm_event_name(ename)}|{y}|{m}"
         start = starts.get(name_key) or f"{y:04d}-{m:02d}-15"
         return (
             start,
@@ -301,6 +408,9 @@ def make_sort_key(starts: dict[str, str]):
 
 def build(source_dir: Path, growth_path: Path, rules_path: Path) -> dict:
     allowed = growth_index(growth_path)
+    aliases = load_alias_map(source_dir)
+    reverse_aliases = reverse_alias_map(aliases)
+    folded_lookup = growth_name_lookup(allowed)
     starts = load_edition_starts(source_dir, growth_path)
     names = load_names(source_dir / "dancer_role_info.csv")
     epochs = load_threshold_epochs(rules_path)
@@ -318,7 +428,7 @@ def build(source_dir: Path, growth_path: Path, rules_path: Path) -> dict:
     for row in rows:
         y = _intish(row.get("event_year"))
         m = _intish(row.get("event_month"))
-        ename = (row.get("event_name") or "").strip()
+        ename = _norm_event_name(row.get("event_name") or "")
         div = (row.get("event_competition") or "").strip()
         did = (row.get("dancer_id") or "").strip()
         if not ename or y is None or m is None or not div or not did:
@@ -335,8 +445,10 @@ def build(source_dir: Path, growth_path: Path, rules_path: Path) -> dict:
         running[run_key] = before + pts
         after = running[run_key]
 
-        name_key = f"{ename}|{y}|{m}"
-        if name_key not in allowed:
+        name_key = resolve_growth_name_key(
+            ename, y, m, allowed, aliases, reverse_aliases, folded_lookup
+        )
+        if not name_key:
             continue
 
         res = (

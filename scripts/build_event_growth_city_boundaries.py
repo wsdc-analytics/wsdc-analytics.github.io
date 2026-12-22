@@ -393,6 +393,8 @@ def main() -> int:
     print(f"wrote {OUT} features={len(features)} misses={len(misses)} size_kb={kb:.1f}")
     if misses:
         print("misses:", ", ".join(misses[:30]), ("..." if len(misses) > 30 else ""))
+        if args.missing_only:
+            return 1
     return 0 if features else 1
 
 
