@@ -2965,7 +2965,7 @@
   function ensureEditionPoints() {
     if (editionPointsCache) return Promise.resolve(editionPointsCache);
     if (editionPointsLoading) return editionPointsLoading;
-    editionPointsLoading = fetch("static/data/edition_points.json?v=20261219gd")
+    editionPointsLoading = fetch("static/data/edition_points.json?v=20261222-sync")
       .then(function (r) {
         if (!r.ok) throw new Error("edition_points " + r.status);
         return r.json();

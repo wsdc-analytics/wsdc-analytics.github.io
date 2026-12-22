@@ -10,6 +10,7 @@ Resume-safe: keeps scripts/.cache/city_boundaries_raw.json between runs.
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import time
@@ -274,15 +275,57 @@ def fetch_best(city: dict) -> dict | None:
     }
 
 
+def seed_cache_from_geojson(cache: dict) -> dict:
+    """Reuse polygons already published in cities.geojson when the raw cache is empty."""
+    if not OUT.exists():
+        return cache
+    try:
+        fc = json.loads(OUT.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return cache
+    for feat in fc.get("features") or []:
+        props = feat.get("properties") or {}
+        city_id = props.get("id")
+        geom = feat.get("geometry")
+        if not city_id or not geom:
+            continue
+        row = cache.get(city_id) or {}
+        if row.get("geojson"):
+            continue
+        cache[city_id] = {
+            "name": props.get("name"),
+            "country": props.get("country"),
+            "state": props.get("state"),
+            "osm_type": props.get("osm_type"),
+            "osm_id": props.get("osm_id"),
+            "score": row.get("score") or 100,
+            "geojson": geom,
+        }
+    return cache
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--missing-only",
+        action="store_true",
+        help="Fetch only cities absent from cache/cities.geojson; keep existing polygons.",
+    )
+    return parser.parse_args()
+
+
 def main() -> int:
+    args = parse_args()
     data = json.loads(GROWTH.read_text(encoding="utf-8"))
     cities = unique_cities(data.get("editions") or [])
-    cache = load_cache()
+    cache = seed_cache_from_geojson(load_cache())
 
     def needs_fetch(city: dict) -> bool:
         row = cache.get(city["id"])
         if not row or not row.get("geojson"):
             return True
+        if args.missing_only:
+            return False
         # Re-pull alias cities and weak hits after scoring/query improvements.
         if city["id"] in QUERY_ALIASES:
             return True
