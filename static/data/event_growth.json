@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-22",
-  "generated_at": "2026-12-22T15:33:10Z",
+  "generated_at": "2026-12-22T20:11:03Z",
   "data_through": "2026-12",
   "year_floor": 2018,
   "thresholds": {
@@ -18,7 +18,7 @@
     2025,
     2026
   ],
-  "n_editions": 1059,
+  "n_editions": 1060,
   "methodology": {
     "metric": "Competitors = sum of Leader+Follower headcounts over skill levels Newcomer, Novice, Intermediate, Advanced, All-Star, Champion. Exact from competitions dump when ≥2 skill divisions have both counts; otherwise Chart-5 tier midpoint estimate (~); else unique scored dancers.",
     "comparison": "Each edition vs the event's previous scored edition. One calendar year skipped → compare and mark after_1yr_break. Two or more years skipped → restarted (no %). No previous → new.",
@@ -35957,6 +35957,34 @@
       "venue_start": "2026-12-10"
     },
     {
+      "event_id": 290,
+      "name": "Shooba Dooba Swing",
+      "year": 2026,
+      "month": 12,
+      "start": "2026-12-01",
+      "continent": "Europe",
+      "country": "Russia",
+      "state": null,
+      "city": "Moscow",
+      "lat": 55.7568721,
+      "lon": 37.6150527,
+      "competitors": 238,
+      "approx": 1,
+      "source": "estimated",
+      "prev": {
+        "year": 2025,
+        "month": 12,
+        "competitors": 243,
+        "approx": 0,
+        "source": "exact"
+      },
+      "delta": -5,
+      "pct": -0.020576,
+      "status": "stable",
+      "gap_flag": null,
+      "edition": 10
+    },
+    {
       "event_id": 411,
       "name": "Swiss Open WCS",
       "year": 2026,
@@ -36056,7 +36084,7 @@
   ],
   "edition_enrichment": {
     "source": "event_editions.csv",
-    "enriched_at": "2026-12-22T15:33:14Z",
+    "enriched_at": "2026-12-22T20:11:05Z",
     "series_splits": [
       {
         "event_id": 264,
@@ -36085,8 +36113,8 @@
       }
     ],
     "stats": {
-      "editions": 1059,
-      "with_history": 1059,
+      "editions": 1060,
+      "with_history": 1060,
       "missing_history": 0,
       "edition_gt_1_at_floor": 134,
       "split_buckets_used": 32,
@@ -36100,20 +36128,20 @@
     }
   },
   "venue_enrichment_prior": {
-    "source": "competitionevents_navicat.sql",
-    "enriched_at": "2026-12-22T08:47:22Z"
+    "source": "carry_forward:.prior_event_growth.json",
+    "enriched_at": "2026-12-22T15:33:14Z"
   },
   "venue_enrichment": {
     "source": "carry_forward:.prior_event_growth.json",
-    "enriched_at": "2026-12-22T15:33:14Z",
+    "enriched_at": "2026-12-22T20:11:05Z",
     "max_drift_km": 200.0,
     "max_date_drift_days": 45,
     "stats": {
-      "editions": 1059,
+      "editions": 1060,
       "prior_venue": 1028,
       "carried": 1028,
       "skipped_already_venue": 0,
-      "missing_prior": 31
+      "missing_prior": 32
     }
   }
 }
