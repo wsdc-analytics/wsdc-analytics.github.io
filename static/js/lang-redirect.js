@@ -3,6 +3,7 @@
     overview_2025: ["ru", "en", "es"],
     geo_2025: ["ru", "en", "es"],
     events_2025: ["ru", "en", "es"],
+    events_2026: ["ru", "en", "es"],
     dancers_2025: ["ru", "en", "es"],
     rules_evolution_2025: ["ru", "en", "es"],
     rules_catalog: ["ru", "en", "es"],
