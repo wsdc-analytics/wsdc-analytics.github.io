@@ -38,7 +38,7 @@
 <link href="static/css/ui-primitives.css" rel="stylesheet"/>
 <link href="static/css/site-chrome.css?v=20261106d" rel="stylesheet"/>
 <!-- Structured Data (Schema.org) -->
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "WSDC 2026: Events", "description": "WSDC events 2026: ranked by Skill JJ entries (field size), place changes vs 2025, and new-number leaders. Top: BudaFest (935).", "url": "https://wsdc-analytics.github.io/events_2026_en.html", "dateModified": "2026-12-28", "author": {"@type": "Organization", "name": "WSDC Analytics"}, "publisher": {"@type": "Organization", "name": "WSDC Analytics", "logo": {"@type": "ImageObject", "url": "https://wsdc-analytics.github.io/events_2026_background.png"}}, "mainEntityOfPage": {"@type": "WebPage", "@id": "https://wsdc-analytics.github.io/events_2026_en.html"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "WSDC 2026: Events", "description": "WSDC events 2026: ranked by Skill JJ entries (field size), place changes vs 2025, and new-number leaders. Top: BudaFest (935).", "url": "https://wsdc-analytics.github.io/events_2026_en.html", "dateModified": "2026-12-29", "author": {"@type": "Organization", "name": "WSDC Analytics"}, "publisher": {"@type": "Organization", "name": "WSDC Analytics", "logo": {"@type": "ImageObject", "url": "https://wsdc-analytics.github.io/events_2026_background.png"}}, "mainEntityOfPage": {"@type": "WebPage", "@id": "https://wsdc-analytics.github.io/events_2026_en.html"}}</script>
 <script defer="" src="static/js/analytics.js"></script>
 <!-- Connect Twemoji for guaranteed flag rendering on Windows -->
 <script crossorigin="anonymous" defer="" integrity="sha384-32KMvAMS4DUBcQtHG6fzADguo/tpN1Nh6BAJa2QqZc6/i0K+YPQE+bWiqBRAWuFs" src="https://unpkg.com/twemoji@14.0.2/dist/twemoji.min.js"></script>
@@ -1128,6 +1128,9 @@
     -webkit-hyphens: none;
     -ms-hyphens: none;
   }
+  .section ol li {
+    text-align: left;
+  }
 </style>
 
 </head>
@@ -1150,7 +1153,7 @@
 <div class="intro">
 <p>Two metrics are used for comparison:</p>
 <ul>
-<li><strong>Entries</strong> — the total number of leaders and followers across all Skill-Level divisions. The metric shows the scale of an event's competition and is better suited to comparing scale than the number of WSDC points awarded, which we used <a href="events_2025_en.html">last year</a>.</li>
+<li><strong>Entries</strong> — the total number of leader and follower registrations across all Skill-Level divisions. The metric shows the scale of an event's competition and is better suited to comparing events than the number of WSDC points awarded.</li>
 <li><strong>New</strong> — the number of dancers who earned their first WSDC points at that event and, with them, a WSDC number. The metric is an indirect read on how successfully an event attracts new dancers into the competitive system.</li>
 </ul>
 <p>In the Δ column, hover a change or tap it. For Entries this shows how registrations changed by division; for New, the divisions through which dancers earned their first points.</p>
@@ -1182,6 +1185,7 @@
 <h2 class="section-title">Events that attract new dancers</h2>
 <p>A first point is a real threshold: the dancer receives a WSDC number, and the name appears in the registry.</p>
 <p>Unlike the <strong>Entries</strong> ranking, where division sizes are more stable, the <strong>New</strong> ranking moves more. Only 4 events kept a place in the top 10 in 2026.</p>
+<p>It is especially interesting that two events new to this top 10, Swing Creation Hamburg and Westie Harbor, appear here at once. That shows attracting new dancers is not limited to the largest and longest-running events.</p>
 <div class="table-scroll">
 <table class="rank-table">
 <caption style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Events that attract new dancers</caption>
@@ -1200,7 +1204,7 @@
 <!-- Section 3: European Top -->
 <section class="section">
 <h2 class="section-title">European ranking by Entries</h2>
-<p>The European ranking in 2026 shows both growth at individual events and a clear reshuffle among the usual leaders. The breakout event of the year is <strong>SwingVester</strong>, already noted above. At the same time <strong>Paris Swing Classic</strong> passed <strong>French Open</strong> and became the largest French event by Entries. Against that, the drop at <strong>German Open</strong> stands out. Norwegian <strong>Winter White</strong> also broke into the top 10 for the first time.</p>
+<p>The 2026 European ranking shows a clear reshuffle between the usual leaders and fast-growing events. The breakout of the year is SwingVester, which climbed eight places. Paris Swing Classic passed French Open and became the largest French event by entries. Meanwhile German Open fell from second to sixth, and French Open ended on the edge of the top 10. Another notable newcomer is Norwegian Winter White, which entered the top 10 for the first time.</p>
 <div class="table-scroll">
 <table class="rank-table">
 <caption style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">European ranking by Entries</caption>
@@ -1221,6 +1225,7 @@
 <section class="section">
 <h2 class="section-title">European ranking by New</h2>
 <p>Four French events sit in the first six, and the fight for the top is so tight that the top 10 includes 15 events from 7 countries.</p>
+<p>The French presence is especially clear: four events reached the first six of the New ranking. West in Lyon, Westy Nantes and Med in Swing sit much lower in the Entries ranking. This is a useful example of events that matter for attracting new dancers without being among the largest by total registrations.</p>
 <div class="table-scroll">
 <table class="rank-table">
 <caption style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">European ranking by New</caption>
@@ -1316,6 +1321,15 @@
 </div>
 <div class="table-note"><em>Dropped from the top 10 vs 2025: <strong>Swingvasion (5 new, #12), WesterOz Swing (no 2026 edition)</strong>.</em></div>
 </section>
+<section class="section">
+<h2 class="section-title">Main trends of 2026</h2>
+<ol>
+<li>Europe continues to strengthen its position. For the first time outside the pandemic year 2020, the number of ranked events in Europe exceeded North America.</li>
+<li>Competition for new dancers is becoming more spread out. The global New ranking changes its leaders, new events appear, and European events take more places.</li>
+<li>A traditional lead does not guarantee stability. German Open and French Open lost places, while SwingVester and Winter White grew strongly.</li>
+<li>The US year was mixed: MADjam returned and leads both US rankings, while new dancers at US events fell from 959 to 819. Asia, Australia and New Zealand grew by entries, and MY Swing leads the global New ranking.</li>
+</ol>
+</section>
 <section class="article-engage" data-article-engage="" data-article-id="events_2026_en" data-lang="en"></section>
 </article>
 <!-- Comments section removed: feedback will be redesigned -->
@@ -1357,7 +1371,7 @@
     </script>
 <footer class="article-footer">
 <div class="data-note">
-<p>When the metric is tied, events share the places they occupy: two events tied for first take first and second, and the next event is third. The top 10 includes every event in places one through ten. If several events share tenth place, all of them are included.</p>
+<p>When metric values are tied, events share the corresponding places. For example, if two events share first place, the next event is third. The top 10 includes every event whose place, or shared-place range, reaches tenth.</p>
 <p>Hover a metric change to see the division breakdown: for Entries, how registrations changed; for New, the divisions through which dancers earned their first points (Newcomer, Novice, and so on). On a phone, tap the change.</p>
 <p><strong>Data source:</strong> <a href="https://www.worldsdc.com/registry-points/" rel="noopener noreferrer" target="_blank">World Swing Dance Council</a></p>
 </div>
